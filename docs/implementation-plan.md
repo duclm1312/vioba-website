@@ -1,6 +1,6 @@
 # VIOBA.org Migration Plan — Static Next.js + Custom Firebase CMS
 
-## 1. Architecture Overview (100% No-Credit-Card Stack)
+## 1. Architecture Overview (Unified Firebase Blaze Stack)
 
 ```mermaid
 flowchart LR
@@ -10,13 +10,14 @@ flowchart LR
         PublishBtn["One-Click Publish"]
     end
 
-    subgraph Firebase["Firebase Spark (Free, No Card)"]
+    subgraph Firebase["Firebase (Blaze — Unified Stack)"]
         Auth["Firebase Auth\n(Admin Allowlist)"]
-        FS["Firestore\n(Drafts, Published & Admin PAT)"]
+        FS["Firestore\n(Drafts & Published)"]
+        Storage["Cloud Storage\n(WebP + PDF, Always-Free US Region)"]
+        Fn["Cloud Functions 2nd Gen\n(triggerPublish + Secret Manager)"]
     end
 
-    subgraph GitHub["GitHub (Free, No Card)"]
-        Repo["Repo Storage\n(public/uploads/ WebP + PDF)"]
+    subgraph GitHub["GitHub"]
         Actions["GitHub Actions\n(Firestore -> next build -> Pagefind)"]
     end
 
@@ -24,13 +25,22 @@ flowchart LR
         Hosting["Firebase Hosting\n100% Static CDN (10 GB Free)"]
     end
 
+    subgraph Standby["NhanHoa Hosting (Locked-In until 14/05/2028)"]
+        Mirror["mirror.vioba.org\nFTPS Warm Standby + Rolling Firestore Backups"]
+        Legacy["legacy.vioba.org\nFrozen WP Archive (Basic Auth + noindex)"]
+    end
+
     Admin --> Auth
     Editor <--> FS
-    Media --> Repo
-    PublishBtn --> Actions
+    Media --> Storage
+    PublishBtn --> Fn
+    Fn --> Actions
     Actions <--> FS
     Actions --> Hosting
+    Actions -->|FTPS Sync + Rolling Backup| Mirror
 ```
+
+> **Guided Step-by-Step Execution Policy:** Every phase and sub-step below—especially manual tasks in Firebase Console, Google Cloud Billing/Secret Manager, WordPress Admin export, NhanHoa cPanel, and `zonedns.vn` DNS—will be executed interactively with explicit, click-by-click and command-by-command instructions before proceeding to the next step.
 
 ### Key Architectural Decisions
 
@@ -46,19 +56,36 @@ flowchart LR
    - Excluded from `sitemap.xml`, `robots.txt`, and Pagefind (`data-pagefind-ignore`).
    - Protected by **Firebase Auth** + Firestore Security Rules checking `admins/{uid}`.
 
-3. **WYSIWYG Block Editor — BlockNote (Recommended over raw TipTap)**:
+3. **WYSIWYG Block Editor — BlockNote (Confirmed)**:
    - Built on TipTap/ProseMirror, giving WordPress Gutenberg-style `/` slash commands, drag-and-drop block handles, floating formatting toolbar, tables, callouts, and inline image/PDF blocks out of the box.
    - Stores content as **structured BlockNote JSON** (lossless re-editing) alongside pre-rendered **clean semantic HTML** (fast static rendering on public pages without bundling the editor into public routes).
    - Supports **Side-by-Side VI / EN Editing** and **Live Preview** using the exact same React renderer used on the public site.
 
-4. **Card-Free Media Pipeline (Auto-WebP + PDFs)**:
+4. **Media Pipeline — Firebase Cloud Storage (Auto-WebP + PDFs)**:
    - Images uploaded in `/admin` are converted client-side to **WebP** (resized to max 1920px width, quality ~82%).
-   - **Option A (Recommended)**: Uploaded via GitHub Contents API to `public/uploads/YYYY/MM/` in this repo and served from `https://vioba.org/uploads/...` via Firebase Hosting CDN (10 GB free, no credit card).
-   - **Option B**: Cloudinary free tier (25 credits/mo, no credit card).
+   - WebP images and PDFs are uploaded directly from `/admin` to **Firebase Cloud Storage** (`uploads/YYYY/MM/...`) with long-lived `Cache-Control` headers, keeping binary files out of the Git repository history.
+   - **Always-Free Region Requirement**: Provision the Cloud Storage bucket in `us-central1`, `us-west1`, or `us-east1` at creation time so it stays eligible for Firebase/GCP's Always-Free quotas (5 GB storage, 1 GB/day download, 5,000 Class A & 50,000 Class B operations/month). Bucket region cannot be changed after creation.
 
-5. **Card-Free One-Click "Publish to Live Site"**:
-   - A fine-grained GitHub PAT (scoped *only* to this repository's `Actions: Read & Write` and `Contents: Read & Write`) is stored in a locked-down Firestore document (`private_config/github`) readable **only** by authenticated admins via Firestore Security Rules.
-   - Clicking **Publish** dispatches the GitHub Actions workflow directly via GitHub REST API; GitHub Actions updates `system/deploy` in Firestore so `/admin` shows live build status (`queued` → `building` → `success` / `failed`).
+5. **One-Click "Publish to Live Site" — 2nd Gen Cloud Function**:
+   - A lightweight callable Cloud Function (`triggerPublish`, 2nd Gen) verifies `request.auth` and `admins/{uid}` in Firestore, reads the fine-grained GitHub PAT (scoped *only* to this repository's `Actions: Read & Write`) from **Google Cloud Secret Manager**, and dispatches the GitHub Actions workflow server-side.
+   - GitHub Actions updates `system/deploy` in Firestore so `/admin` shows live build status (`queued` → `building` → `success` / `failed`).
+
+6. **Account Ownership, Co-Ownership & Cost Guardrails**:
+   - **Personal Init → Company Handoff**: Creating the project under a personal Google account (`"No organization"`) allows adding VIOBA's company Google account anytime as IAM **Owner** or **Editor** (without sharing billing card access), and later transferring full ownership and switching the linked Cloud Billing Account to VIOBA with zero downtime.
+   - **Cost Safety**: Set Google Cloud Billing Budget Alerts at \$1 and \$5/month. Because the public site is 100% static HTML/CSS/JS on Firebase Hosting, visitor traffic does not hit Firestore or Cloud Functions.
+   - **Existing NhanHoa `WP Basic` Hosting (Locked-In until 14/05/2028)**: Retained as (1) `legacy.vioba.org` frozen Basic-Auth WordPress archive and (2) `mirror.vioba.org` automated FTPS warm-standby static mirror + rolling off-cloud Firestore snapshot backup target (see Section 4).
+
+7. **WordPress Dual-Source Migration & UI/UX Upgrade (Confirmed)**:
+   - **Primary Export**: WordPress WXR XML (`Tools → Export → All content`) to capture drafts, Yoast/RankMath SEO metadata, custom fields, and WPML/Polylang VI↔EN translation pairs.
+   - **Automated Cross-Check**: Reconcile the WXR import against the live **WordPress REST API** (`https://vioba.org/wp-json/wp/v2/...`) and live sitemap/URLs so zero published posts, pages, categories, attachments, or legacy redirect slugs are missed.
+   - **UI/UX Audit & Modernized Redesign**: Audit live `vioba.org` (information architecture, brand palette, typography, accessibility/readability for ageing-focused audiences, mobile UX) and build a modernized, faster, higher-accessibility bilingual UI.
+
+8. **DNS, Email & Existing NhanHoa `WP Basic` Hosting (Verified)**:
+   - **Email**: Hosted on **Microsoft 365** (`MX: vioba-org.mail.protection.outlook.com.`) — completely independent of NhanHoa web hosting; preserve all M365 `MX`, `TXT` (SPF/DMARC), `autodiscover`, and `_domainkey` DKIM records.
+   - **DNS**: Currently managed on `ns1`–`ns4.zonedns.vn`. Keep `zonedns.vn` during Firebase cutover; if moving DNS to Cloudflare Free later, clear NhanHoa Name Server slots 3 & 4, verify DNSSEC is OFF, set Firebase Hosting records (`@`, `www`) to **`DNS Only` (Grey Cloud)** so Firebase Auto-SSL works, and use `Full (strict)` SSL for any Cloudflare-proxied NhanHoa subdomains.
+   - **NhanHoa `WP Basic` (cPanel + LiteSpeed + CloudLinux, Locked-In until 14/05/2028)**: Primary production hosting stays on **Firebase Hosting** for atomic zero-downtime deploys, global CDN performance for international `/en` readers, and zero second migration when the NhanHoa contract expires in May 2028. NhanHoa serves two locked-in secondary roles (detailed in Section 4):
+     - **`legacy.vioba.org`**: Password-protected (`cPanel Directory Privacy` + `noindex`) frozen WordPress archive.
+     - **`mirror.vioba.org`**: Automated FTPS warm-standby static mirror + rolling 20-snapshot compressed Firestore JSON backup (outside webroot).
 
 ---
 
@@ -71,17 +98,20 @@ vioba-website/
 │       └── deploy.yml              # Pull Firestore -> next build -> pagefind -> firebase deploy
 ├── docs/
 │   └── implementation-plan.md
+├── functions/                      # 2nd Gen Cloud Function (triggerPublish + Secret Manager)
+│   ├── src/index.ts
+│   └── package.json
 ├── migration/                      # One-time WP migration scripts & exports (raw dumps gitignored)
-│   ├── import-wordpress.ts         # WXR XML / WP REST API -> Firestore + WebP media + redirects
+│   ├── import-wordpress.ts         # WXR XML / WP REST API -> Firestore + Storage WebP + redirects
 │   └── redirects-map.json          # Generated legacy WP -> new kebab-case 301 map
 ├── public/
 │   ├── images/                     # Brand assets (logo, favicon, default OG)
-│   ├── uploads/                    # CMS-uploaded WebP images & PDFs (Option A)
 │   └── fonts/
 ├── scripts/
 │   ├── fetch-content.ts            # Build-time Firestore snapshot -> .content-cache/
 │   ├── generate-seo.ts             # Generates out/sitemap.xml & out/robots.txt
-│   └── build-redirects.ts          # Merges redirects into firebase.json
+│   ├── build-redirects.ts          # Writes redirects into firebase.json AND out/.htaccess (for mirror.vioba.org)
+│   └── pack-backup.ts              # Packs .content-cache/ into timestamped .tar.gz for NhanHoa backups/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx              # Root layout (fonts, metadata base)
@@ -137,6 +167,7 @@ vioba-website/
 ├── firebase.json                   # Hosting config (cleanUrls, headers, 301 redirects)
 ├── firestore.rules                 # Strict RBAC security rules
 ├── firestore.indexes.json
+├── storage.rules                   # Public cached reads for uploads/, admin-only writes
 ├── next.config.ts                  # output: 'export', images: { unoptimized: true }
 └── package.json
 ```
@@ -271,15 +302,116 @@ export interface DeployStatusDoc {
 
 ### Security Rules Summary
 - `firestore.rules`: Public reads **disabled** (production is 100% static; CI reads via Firebase Admin SDK). All reads/writes require `request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid))`.
+- `storage.rules`: `uploads/{allPaths=**}` allows public `read` (served with long-lived CDN/browser caching on static pages) and restricts `write` to authenticated admins (`request.auth != null && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))`).
 
 ---
 
-## 4. Phased Implementation Plan
+## 4. NhanHoa Secondary Hosting Specification (Until 14/05/2028)
+
+Primary production traffic for `vioba.org` is served from **Firebase Hosting**. NhanHoa `WP Basic` (`wordpress-hosting08`, active until **14/05/2028**) runs Linux **cPanel + LiteSpeed + CloudLinux + MySQL + AutoSSL** and serves two locked-in secondary roles with zero risk to production SEO or security.
+
+### 4.1 Isolated cPanel Directory & Least-Privilege FTP Layout
+
+```text
+/home/<cpanel_user>/
+├── public_html/                    # Existing WordPress install -> re-pointed to legacy.vioba.org
+└── vioba_standby/                  # Chroot root for dedicated CI FTP user (ci-deploy@vioba.org)
+    ├── www/                        # Document Root of mirror.vioba.org (Next.js out/ + .htaccess)
+    └── backups/                    # OUTSIDE webroot (not HTTP-accessible): rolling 20 .tar.gz Firestore snapshots
+```
+
+- **Isolation & Least Privilege**: The GitHub Actions FTP account (`ci-deploy@vioba.org`) is chrooted strictly to `/home/<cpanel_user>/vioba_standby/`, so CI can update `./www/` and `./backups/` while having **zero read/write access** to `legacy.vioba.org` (`public_html/`) or any other cPanel directory.
+- **Non-Public Backups**: Because `./backups/` sits outside `mirror.vioba.org`'s Document Root (`./www/`), Firestore JSON snapshots cannot be accessed over HTTP, while NhanHoa's built-in daily server backup automatically backs up both `www/` and `backups/` off Google Cloud.
+
+### 4.2 `mirror.vioba.org` LiteSpeed `.htaccess` Parity
+
+Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hosting, `scripts/build-redirects.ts` generates `out/.htaccess` alongside updating `firebase.json`:
+
+1. **Clean URLs & Static 404** (matching Firebase `cleanUrls: true`):
+   - `RewriteEngine On` serves `<path>.html` or `<path>/index.html` cleanly without `.html` extensions and sets `ErrorDocument 404 /404.html`.
+2. **Host-Aware SEO Protection (`X-Robots-Tag`)**:
+   - Sends `Header set X-Robots-Tag "noindex, nofollow"` **only when `HTTP_HOST` matches `mirror.vioba.org`**.
+   - Prevents duplicate-content indexing during normal operation, while automatically allowing normal search indexing if `vioba.org` DNS ever fails over to NhanHoa.
+3. **Legacy WordPress 301 Redirects**:
+   - Every mapping in `migration/redirects-map.json` is emitted as an explicit `.htaccess` `RewriteRule ... [R=301,L]`.
+4. **Static Asset Caching & CloudLinux Inode Protection**:
+   - Long-lived `Cache-Control` headers for `/_next/static/*`, fonts, and images.
+   - CI sync overwrites `./www/` cleanly (`dangerous-clean-slate: true` in `FTP-Deploy-Action`), and `./backups/` keeps only a **rolling window of the latest 20 compressed `.tar.gz` snapshots** (`firestore-snapshot-YYYYMMDD-HHMMSS.tar.gz`) to stay well within CloudLinux inode limits.
+
+### 4.3 `legacy.vioba.org` Frozen WordPress Archive Hardening
+
+- Create subdomain `legacy.vioba.org` in cPanel (AutoSSL issues HTTPS automatically) and add its `A` record in `zonedns.vn` pointing to the `wordpress-hosting08` IP.
+- Point `legacy.vioba.org`'s Document Root to the existing WordPress directory (`public_html/`).
+- In `wp-config.php`, pin `WP_HOME` and `WP_SITEURL` to `'https://legacy.vioba.org'` and add `define('DISALLOW_FILE_EDIT', true);` and `define('DISALLOW_FILE_MODS', true);` so plugins/themes stay frozen.
+- Enable **cPanel → Directory Privacy** (HTTP Basic Auth username + password) on the WordPress root folder and add `Header always set X-Robots-Tag "noindex, nofollow"` to its `.htaccess`. This blocks bots, brute-force scanners, and search crawlers completely while keeping the old WordPress admin/posts browsable for VIOBA staff.
+
+### 4.4 Emergency DNS Failover Runbook (Firebase → NhanHoa & Back)
+
+- **Trigger**: Only needed during a prolonged Firebase Hosting outage or severe international connectivity disruption in Vietnam.
+- **Failover Steps**:
+  1. In NhanHoa cPanel, ensure `vioba.org` / `www.vioba.org` can route to `/home/<cpanel_user>/vioba_standby/www/` (with AutoSSL active).
+  2. In `zonedns.vn`, point `@` (`A` record) and `www` to the `wordpress-hosting08` IP (use a low TTL such as `300s`–`600s` ahead of time if fast cutover is desired).
+  3. Public VI/EN pages, Pagefind search, and 301 redirects serve immediately from Vietnam (note: `/admin` edits pause until failback, and external Firebase Storage image URLs stay cached or fall back if international links are disrupted).
+- **Failback**: Restore `@` and `www` records in `zonedns.vn` back to Firebase Hosting.
+
+### 4.5 May 2028 Contract Sunset Checklist (`14/05/2028`)
+
+1. Download final archives of `legacy.vioba.org` (WP files + MySQL `.sql` dump from phpMyAdmin/cPanel Backup) and the latest snapshot from `vioba_standby/backups/` to VIOBA's permanent archival drive (e.g., Microsoft 365 OneDrive/SharePoint).
+2. Remove the FTPS sync/backup job from `.github/workflows/deploy.yml` and delete `NHANHOA_FTP_*` secrets from GitHub Repository Settings.
+3. Remove `legacy.vioba.org` and `mirror.vioba.org` DNS `A` records from `zonedns.vn` (or Cloudflare).
+4. Let the NhanHoa `WP Basic` contract expire naturally on `14/05/2028` with **zero downtime or changes** to `vioba.org` on Firebase Hosting.
+
+---
+
+## 5. Step-by-Step Implementation Plan
 
 | Phase | Scope | Key Deliverables |
 | :--- | :--- | :--- |
-| **Phase 1: Foundation** | Project scaffolding & Firebase config | Next.js (App Router, `output: 'export'`), Tailwind CSS, TypeScript, Firebase SDKs, `firebase.json`, `firestore.rules`, shared `cms.ts` types. |
-| **Phase 2: WP Migration** | Ingest existing `vioba.org` content | Migration script parsing WXR XML (or WP REST API) → converts HTML to BlockNote blocks, converts images to WebP, imports to Firestore, generates 301 redirect map. |
-| **Phase 3: Public Static Site** | Bilingual UI, SEO & Pagefind | VI + `/en` routes, design system matching VIOBA brand, semantic block renderer, `hreflang` + canonical + JSON-LD, `sitemap.xml` + `robots.txt`, Pagefind static search modal. |
-| **Phase 4: Custom `/admin` CMS** | Editor, Auth, Media & Preview | Firebase Auth login, Dashboard, Posts/Pages/Resources managers, side-by-side VI/EN **BlockNote** editor (slash commands, drag-and-drop, debounced auto-save), Live Preview, WebP/PDF Media Library. |
-| **Phase 5: Publish Pipeline & Cutover** | CI/CD, QA & Launch | GitHub Actions workflow (`fetch-content` → `next build` → `pagefind` → `firebase deploy`), one-click Publish trigger + live status bar in `/admin`, Lighthouse & SEO audit, DNS cutover. |
+| **Phase 0: Pre-Code & Audit** | Firebase Blaze setup, NhanHoa prep, WP export & UI audit | Firebase Blaze project + \$1/\$5 budget alerts + Storage (`us-central1`/`us-west1`/`us-east1`), `mirror.vioba.org` cPanel & FTP prep, WXR XML export, live `vioba.org` UI/UX audit. |
+| **Phase 1: Foundation** | Project scaffolding & Firebase config | Next.js (App Router, `output: 'export'`), Tailwind CSS, TypeScript, Firebase SDKs, `firebase.json`, `firestore.rules`, `storage.rules`, shared `cms.ts` types. |
+| **Phase 2: WP Migration** | Ingest & verify existing `vioba.org` content | WXR XML importer + WP REST API cross-check script → converts HTML to BlockNote blocks, converts images to WebP in Firebase Storage, imports to Firestore, generates 301 redirect map. |
+| **Phase 3: Public Static Site** | Improved UI, bilingual routes, SEO & Pagefind | Upgraded VI + `/en` design system, semantic block renderer, `hreflang` + canonical + JSON-LD, `sitemap.xml` + `robots.txt` + `.htaccess` parity, Pagefind static search modal. |
+| **Phase 4: Custom `/admin` CMS** | Editor, Auth, Media & Preview | Firebase Auth login, Dashboard, Posts/Pages/Resources managers, side-by-side VI/EN **BlockNote** editor (slash commands, drag-and-drop, debounced auto-save), Live Preview, Firebase Storage WebP/PDF Media Library. |
+| **Phase 5: Publish Pipeline & Cutover** | CI/CD, NhanHoa standby/legacy, QA & Launch | Deploy 2nd Gen `triggerPublish` Cloud Function + Secret Manager, GitHub Actions workflow (`fetch-content` → `next build` → `pagefind` → `firebase deploy` + FTPS sync to `mirror.vioba.org` & `backups/`), `legacy.vioba.org` Basic-Auth freeze, Lighthouse/SEO audit, DNS cutover. |
+
+### Detailed Execution Steps (Guided One Step at a Time)
+
+#### Phase 0: Pre-Code Setup & Live Site Audit
+- **0.1** Create a dedicated VIOBA Firebase project under your personal Google account → upgrade to **Blaze** → configure Google Cloud Billing Budget Alerts (\$1 and \$5/month).
+- **0.2** Enable **Authentication** (Email/Password and/or Google Sign-In), **Cloud Firestore** (production mode), **Cloud Storage** (**must pick `us-central1`, `us-west1`, or `us-east1`** for Always-Free tier), and **Firebase Hosting**.
+- **0.3** Seed the initial admin user UID in Firestore `admins/{uid}` (and invite the VIOBA company Google account as IAM `Owner` or `Editor` if ready).
+- **0.4** Export WXR XML from WordPress Admin (`Tools → Export → All content`) into gitignored `migration/raw/vioba-export.xml`.
+- **0.5** Audit the live `vioba.org` UI, navigation, brand assets, and content types to finalize layout and accessibility improvements before building public components.
+- **0.6** Inspect NhanHoa cPanel (`wordpress-hosting08` IP, existing `public_html` disk/inode usage), create `/home/<cpanel_user>/vioba_standby/{www,backups}`, create the chrooted FTP account (`ci-deploy@vioba.org`), attach `mirror.vioba.org` subdomain (`www/` Document Root + AutoSSL), and add the `mirror.vioba.org` `A` record in `zonedns.vn` so the standby mirror can be tested before production cutover.
+
+#### Phase 1: Foundation & Firebase Configuration
+- **1.1** Initialize Next.js (App Router, TypeScript, Tailwind CSS) configured with `output: 'export'` and `images: { unoptimized: true }` in `next.config.ts`.
+- **1.2** Configure `firebase.json` (`cleanUrls: true`, static asset cache headers, redirects placeholder), `firestore.rules`, `firestore.indexes.json`, and `storage.rules`.
+- **1.3** Implement shared TypeScript CMS schema (`src/types/cms.ts`), Firebase Client SDK (`src/lib/firebase-client.ts` for `/admin` only), and Firebase Admin SDK (`src/lib/firebase-admin.ts` for build/migration scripts).
+- **1.4** Create the build-time content fetcher (`scripts/fetch-content.ts`) reading `status == 'published'` documents from Firestore into gitignored `.content-cache/` JSON files, plus typed loaders (`src/lib/content.ts`).
+
+#### Phase 2: WordPress Migration & REST API Reconciliation
+- **2.1** Build `migration/import-wordpress.ts` to parse the WXR XML dump, extracting VI/EN content, SEO metadata, categories, tags, drafts, and attachments.
+- **2.2** Build `migration/verify-rest-api.ts` to query `https://vioba.org/wp-json/wp/v2/` (`posts`, `pages`, `categories`, `media`, custom post types) plus the live `sitemap.xml`, cross-checking every live URL and post against the WXR parse and flagging/backfilling any discrepancies.
+- **2.3** Download referenced WordPress media, convert images to optimized WebP (preserving PDFs/docs intact), upload to Firebase Cloud Storage (`uploads/migrated/...`), and create `media` Firestore records.
+- **2.4** Convert legacy WordPress HTML into clean **BlockNote** JSON blocks + semantic HTML, write `posts`, `pages`, `resources`, `categories`, and `settings/site` to Firestore, and generate `migration/redirects-map.json` (legacy WP URLs → new kebab-case VI & `/en` URLs).
+
+#### Phase 3: Public Static Website (Improved UI, Bilingual & SEO)
+- **3.1** Implement the upgraded VIOBA design system (accessible contrast & readable typography tailored for ageing/NGO audiences, responsive header/footer, mobile navigation, VI ↔ EN language switcher).
+- **3.2** Build static VI routes (`/`, `/gioi-thieu`, `/dich-vu/[slug]`, `/tin-tuc/[slug]`, `/tai-lieu/[slug]`, `/lien-he`) and `/en` mirror routes via `generateStaticParams()`, rendering pre-built semantic HTML without bundling editor JS into public pages.
+- **3.3** Add per-page SEO metadata, `hreflang` alternates, canonical URLs, OpenGraph tags, and JSON-LD (`Organization`, `Article`, `BreadcrumbList`).
+- **3.4** Build post-export scripts: `scripts/generate-seo.ts` (`out/sitemap.xml` + `out/robots.txt` disallowing `/admin`), `scripts/build-redirects.ts` (injecting 301s into `firebase.json` AND generating `out/.htaccess` with clean URLs, host-aware `noindex` on `mirror.vioba.org`, and 301s), `scripts/pack-backup.ts` (timestamped `.tar.gz` archive of `.content-cache/`), and **Pagefind** static search (`npx pagefind --site out`) + client search modal.
+
+#### Phase 4: Custom `/admin` CMS (BlockNote + Firebase)
+- **4.1** Build the `/admin` SPA shell (`noindex`, `data-pagefind-ignore`) with Firebase Auth login guard verifying `admins/{uid}` and query-parameter routing (`/admin/editor?collection=posts&id=...`).
+- **4.2** Build collection list views (Posts, Pages, Resources, Categories, Site Settings) with status filters (`draft`/`published`/`archived`), search, and slug validation.
+- **4.3** Integrate the **BlockNote** WYSIWYG editor with `/` slash commands, drag-and-drop blocks, side-by-side VI / EN split-pane editing, debounced Firestore auto-save, and Live Preview using the public `BlockRenderer`.
+- **4.4** Build the Media Library & inline uploader (client-side Canvas/WebP conversion up to 1920px @ ~82% quality + PDF upload to Firebase Cloud Storage + `media` collection indexing).
+
+#### Phase 5: Publish Pipeline, NhanHoa Standby/Legacy & DNS Cutover
+- **5.1** Implement and deploy the 2nd Gen callable Cloud Function `functions/src/index.ts` (`triggerPublish`) verifying admin auth, reading the fine-grained GitHub PAT from **Cloud Secret Manager**, dispatching GitHub Actions, and updating `system/deploy`.
+- **5.2** Build the Publish Bar in `/admin` listening to `system/deploy` in real time (`idle` → `queued` → `building` → `success`/`failed`).
+- **5.3** Create `.github/workflows/deploy.yml` (`fetch-content` → `next build` → `generate-seo` → `build-redirects` → `pagefind` → `firebase deploy --only hosting`), followed by FTPS sync (`NHANHOA_FTP_SERVER`, `NHANHOA_FTP_USERNAME`, `NHANHOA_FTP_PASSWORD` in GitHub Secrets) deploying `out/` to `vioba_standby/www/` and uploading + rotating the last 20 `.tar.gz` Firestore snapshots in `vioba_standby/backups/`.
+- **5.4** Set up `legacy.vioba.org` on NhanHoa cPanel (Document Root pointing to existing WordPress `public_html/`, `wp-config.php` URLs + `DISALLOW_FILE_EDIT`/`DISALLOW_FILE_MODS`, **Directory Privacy** HTTP Basic Auth, and `noindex` header) to safely freeze the old WordPress site.
+- **5.5** Run full QA across both `vioba.org` (Firebase preview/custom domain) and `mirror.vioba.org` (link checker, 301 redirect verification, Lighthouse performance/accessibility/SEO audit), then update `@` and `www` DNS records on `zonedns.vn` to Firebase Hosting while keeping all Microsoft 365 (`MX`, `SPF`, `DKIM`, `autodiscover`) records untouched.
+- **5.6** *(Optional Post-Launch)* Migrate DNS management from `zonedns.vn` to Cloudflare Free (`DNS Only` / Grey Cloud on Firebase `@` & `www`, clear NS slots 3 & 4, DNSSEC OFF).

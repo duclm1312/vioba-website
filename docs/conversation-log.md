@@ -35,3 +35,28 @@
 2. Confirm **BlockNote** as the block editor.
 3. Confirm **Option A (GitHub + Firebase Hosting CDN)** vs. **Option B (Cloudinary)** for media storage.
 4. Walk step-by-step through WP export & creating the new VIOBA Firebase Spark project.
+
+---
+
+# Planning Session Log (2026-12-14)
+
+## Architecture Revision: Unified Firebase Blaze Stack
+- **Decision**: Lifted the strict zero-credit-card constraint. The Firebase project will be initiated under the user's personal Google account on the **Blaze (pay-as-you-go)** plan, keeping Auth, Firestore, Cloud Storage, Cloud Functions, and Hosting under one roof.
+- **Co-ownership & Transferability**: Verified that VIOBA's company Google account can be added anytime as IAM `Owner`/`Editor` without sharing personal billing card access, and full project ownership + Cloud Billing Account can be transferred to VIOBA later with zero downtime.
+- **Storage & Cost Guardrails**:
+  - Switched media storage from GitHub `public/uploads/` / Cloudinary to **Firebase Cloud Storage** (with `storage.rules`: admin-only writes, public cached reads).
+  - Storage bucket must be provisioned in an Always-Free US region (`us-central1`, `us-west1`, or `us-east1`) to stay within Always-Free limits (5 GB storage, 1 GB/day download, 5k Class A & 50k Class B ops/mo).
+  - Switched one-click publish from Firestore-stored GitHub PAT to a **2nd Gen Cloud Function (`triggerPublish`)** using **Cloud Secret Manager**.
+  - Recommended \$1 and \$5/month Google Cloud Billing Budget Alerts.
+
+## Existing Hosting Consideration: NhanHoa `WP Basic` (until 14/05/2028)
+- Reviewed existing NhanHoa `WP Basic` hosting (`wordpress-hosting08`, active until `14/05/2028`).
+- Verified that `WP Basic` runs Linux **cPanel + LiteSpeed + CloudLinux + MySQL + AutoSSL**, so plain static HTML/JS/CSS, subdomains, Directory Privacy, FTP, and lightweight PHP/MySQL tools all work natively alongside or independent of WordPress (subject to CloudLinux inode/LVE limits and ToS against generic public file-sharing/media streaming).
+- Confirmed why **Firebase Hosting** remains the better primary host over NhanHoa: zero second migration when the NhanHoa contract expires in 05/2028, global CDN speed for `/en` visitors, atomic zero-downtime deploys, and no shared-host LVE `503` throttling or PHP/cPanel attack surface.
+
+## Confirmed Decisions (Ready for Phase 0 & Phase 1)
+1. **Block Editor**: **BlockNote** confirmed.
+2. **WordPress Migration & UI**: **WXR XML Export** + automated **WP REST API (`vioba.org/wp-json/wp/v2/...`) cross-check** + live `vioba.org` UI/UX audit and modernized redesign.
+3. **DNS & Email**: Confirmed **Microsoft 365** (`vioba-org.mail.protection.outlook.com.`) handles email and `zonedns.vn` handles DNS. Documented why the earlier Cloudflare attempt failed (clearing NS slots 3 & 4, disabling DNSSEC, avoiding `Flexible` SSL loops) and the `DNS Only` (Grey Cloud) rule required for Firebase Hosting behind Cloudflare.
+4. **NhanHoa Secondary Roles (Locked-In)**: Retain NhanHoa until `14/05/2028` for `legacy.vioba.org` (Basic-Auth WP archive) and `mirror.vioba.org` (automated FTPS warm-standby static mirror + rolling 20-snapshot compressed Firestore JSON backups outside webroot). Full cPanel directory isolation, LiteSpeed `.htaccess` parity, emergency DNS failover runbook, and May 2028 sunset checklist documented in `docs/implementation-plan.md`.
+5. **Implementation Roadmap & Guided Mode**: Locked in Phase 0–5 step-by-step execution steps in `docs/implementation-plan.md`; every step will be executed with detailed, click-by-click and command-by-command guidance.
