@@ -180,6 +180,15 @@ Every translatable document stores a `vi` object and an optional `en` object, pl
 
 ```ts
 export type PublishStatus = 'draft' | 'published' | 'archived';
+export type PostKind = 'article' | 'news' | 'event';
+
+export interface MediaRef {
+  url: string;
+  altVi: string;
+  altEn?: string;
+  width?: number;
+  height?: number;
+}
 
 export interface LocalizedRichContent {
   enabled: boolean;
@@ -191,22 +200,13 @@ export interface LocalizedRichContent {
   seoDescription?: string;
 }
 
-// Collection: `posts`
-export interface PostDoc {
+// Shared base for all bilingual publishable collections (extensible via src/lib/collections.ts)
+export interface BaseContentDoc {
   id: string;
   slug: string;
   enSlug?: string;
   status: PublishStatus;
-  categoryId: string;
-  tags: string[];
-  featuredImage?: {
-    url: string;
-    altVi: string;
-    altEn?: string;
-    width?: number;
-    height?: number;
-  };
-  authorName: string;
+  featuredImage?: MediaRef;
   publishedAt: string;
   updatedAt: string;
   vi: LocalizedRichContent;
@@ -214,38 +214,53 @@ export interface PostDoc {
   legacyWpUrl?: string;
 }
 
-// Collection: `resources` (Publications, Reports, Toolkits, Courses)
-export interface ResourceDoc {
-  id: string;
-  slug: string;
-  enSlug?: string;
-  status: PublishStatus;
-  resourceType: 'publication' | 'report' | 'toolkit' | 'course';
-  coverImage?: { url: string; altVi: string; altEn?: string };
+// Collection: `posts` (Articles, News & Events)
+export interface PostDoc extends BaseContentDoc {
+  postKind: PostKind;
+  categoryId: string;
+  tags: string[];
+  authorName: string;
+}
+
+// Collection: `courses` (Legacy WP CPT: `khoa-hoc`)
+export interface CourseDoc extends BaseContentDoc {
+  startDate?: string;        // ISO YYYY-MM-DD
+  isComingSoon: boolean;
+  format?: 'online' | 'offline' | 'hybrid';
+  duration?: string;
+  instructor?: string;
+  registrationEnabled: boolean;
+}
+
+// Collection: `resources` (Legacy WP CPT: `docs` / `/thu-vien/`)
+export interface ResourceDoc extends BaseContentDoc {
+  resourceType: 'publication' | 'policy' | 'guide' | 'report' | 'toolkit';
+  categoryId?: string;
+  tags: string[];
   attachments: Array<{
     labelVi: string;
     labelEn?: string;
     url: string;
-    fileSizeBytes: number;
+    fileSizeBytes?: number;
     mimeType: string;
   }>;
-  publishedAt: string;
-  updatedAt: string;
-  vi: LocalizedRichContent;
-  en: LocalizedRichContent;
-  legacyWpUrl?: string;
 }
 
-// Collection: `pages` (Home, About, Services, Contact)
-export interface PageDoc {
-  id: string;
-  slug: string;
-  enSlug?: string;
-  template: 'home' | 'standard' | 'service' | 'contact';
-  status: PublishStatus;
+// Collection: `pages` (Home, About, Services, Contact, Policy)
+export interface PageDoc extends BaseContentDoc {
+  template: 'home' | 'about' | 'services' | 'contact' | 'policy' | 'standard';
   sections?: Record<string, unknown>;
-  vi: LocalizedRichContent;
-  en: LocalizedRichContent;
+}
+
+// Collection: `partners` (Replaces GS Logo Slider)
+export interface PartnerDoc {
+  id: string;
+  name: string;
+  nameEn?: string;
+  logoUrl: string;
+  websiteUrl?: string;
+  order: number;
+  status: PublishStatus;
   updatedAt: string;
 }
 
@@ -256,6 +271,7 @@ export interface CategoryDoc {
   enSlug?: string;
   nameVi: string;
   nameEn: string;
+  scope: 'post' | 'resource' | 'course';
   order: number;
 }
 
@@ -279,11 +295,13 @@ export interface MediaDoc {
 export interface SiteSettingsDoc {
   siteNameVi: string;
   siteNameEn: string;
+  taglineVi: string;
+  taglineEn: string;
   contactEmail: string;
   contactPhones: string[];
   addressVi: string;
   addressEn: string;
-  socialLinks: { facebook?: string; youtube?: string; linkedin?: string };
+  socialLinks: { facebook?: string; youtube?: string; instagram?: string; tiktok?: string; linkedin?: string };
   navVi: Array<{ label: string; href: string }>;
   navEn: Array<{ label: string; href: string }>;
   defaultOgImage: string;
@@ -367,8 +385,8 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 
 | Phase | Scope | Key Deliverables |
 | :--- | :--- | :--- |
-| **Phase 0: Pre-Code & Audit** | Firebase Blaze setup, NhanHoa prep, WP export & UI audit | Firebase Blaze project + \$1/\$5 budget alerts + Storage (`us-central1`/`us-west1`/`us-east1`), `mirror.vioba.org` cPanel & FTP prep, WXR XML export, live `vioba.org` UI/UX audit. |
-| **Phase 1: Foundation** | Project scaffolding & Firebase config | Next.js (App Router, `output: 'export'`), Tailwind CSS, TypeScript, Firebase SDKs, `firebase.json`, `firestore.rules`, `storage.rules`, shared `cms.ts` types. |
+| **Phase 0: Pre-Code & Audit** ✅ | Firebase Blaze setup, NhanHoa prep, WP export & UI audit | Firebase Blaze project (`vioba-org`) + `₫25,000` budget alert + Storage (`us-west1`), `mirror.vioba.org` cPanel & FTP prep (`103.28.36.200`), WXR XML export (`298` items), live `vioba.org` UI/UX & Yoast sitemap audit. |
+| **Phase 1: Foundation** ✅ | Project scaffolding & Firebase config | Next.js 15 (`output: 'export'`), Tailwind CSS v4 (VIOBA palette & fonts), TypeScript, Firebase SDKs, `.firebaserc`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `storage.rules`, extensible `cms.ts` + `collections.ts`, `fetch-content.ts` + `content.ts`. |
 | **Phase 2: WP Migration** | Ingest & verify existing `vioba.org` content | WXR XML importer + WP REST API cross-check script → converts HTML to BlockNote blocks, converts images to WebP in Firebase Storage, imports to Firestore, generates 301 redirect map. |
 | **Phase 3: Public Static Site** | Improved UI, bilingual routes, SEO & Pagefind | Upgraded VI + `/en` design system, semantic block renderer, `hreflang` + canonical + JSON-LD, `sitemap.xml` + `robots.txt` + `.htaccess` parity, Pagefind static search modal. |
 | **Phase 4: Custom `/admin` CMS** | Editor, Auth, Media & Preview | Firebase Auth login, Dashboard, Posts/Pages/Resources managers, side-by-side VI/EN **BlockNote** editor (slash commands, drag-and-drop, debounced auto-save), Live Preview, Firebase Storage WebP/PDF Media Library. |
@@ -376,19 +394,19 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 
 ### Detailed Execution Steps (Guided One Step at a Time)
 
-#### Phase 0: Pre-Code Setup & Live Site Audit
-- **0.1** Create a dedicated VIOBA Firebase project under your personal Google account → upgrade to **Blaze** → configure Google Cloud Billing Budget Alerts (\$1 and \$5/month).
-- **0.2** Enable **Authentication** (Email/Password and/or Google Sign-In), **Cloud Firestore** (production mode), **Cloud Storage** (**must pick `us-central1`, `us-west1`, or `us-east1`** for Always-Free tier), and **Firebase Hosting**.
-- **0.3** Seed the initial admin user UID in Firestore `admins/{uid}` (and invite the VIOBA company Google account as IAM `Owner` or `Editor` if ready).
-- **0.4** Export WXR XML from WordPress Admin (`Tools → Export → All content`) into gitignored `migration/raw/vioba-export.xml`.
-- **0.5** Audit the live `vioba.org` UI, navigation, brand assets, and content types to finalize layout and accessibility improvements before building public components.
-- **0.6** Inspect NhanHoa cPanel (`wordpress-hosting08` IP, existing `public_html` disk/inode usage), create `/home/<cpanel_user>/vioba_standby/{www,backups}`, create the chrooted FTP account (`ci-deploy@vioba.org`), attach `mirror.vioba.org` subdomain (`www/` Document Root + AutoSSL), and add the `mirror.vioba.org` `A` record in `zonedns.vn` so the standby mirror can be tested before production cutover.
+#### Phase 0: Pre-Code Setup & Live Site Audit (Completed 2026-12-14)
+- **0.1** ✅ Created Firebase project `vioba-org` under personal Google account, upgraded to **Blaze**, configured `₫25,000`/month budget alert.
+- **0.2** ✅ Enabled **Authentication** (Email/Password + Google Sign-In), **Cloud Firestore** (`asia-southeast1`, production mode, scheduled backups off), **Cloud Storage** (`us-west1` Always-Free region, production mode), **Firebase Hosting**, and registered `vioba-web`.
+- **0.3** ✅ Seeded admin accounts (`contact@vioba.org` and `duclm92@gmail.com`) in Firebase Auth and Firestore `admins/{uid}`.
+- **0.4** ✅ Exported `migration/raw/vioba-export.xml` (1.88 MB, 298 items: 31 posts, 9 pages, 6 `khoa-hoc`, 5 `docs`, 7 `gs-logo-slider`, 146 attachments).
+- **0.5** ✅ Completed live `vioba.org` visual UI/UX audit (brand palette `#753999` / `#ff6660` / `#f8f0e7` / `#e9ddf1`, fonts `Roboto Slab` + `Nunito Sans`, contact details, accessibility & link issues) and Yoast `sitemap_index.xml` 100% URL cross-check.
+- **0.6** ✅ Prepared NhanHoa cPanel (`nhviolhb`, IP `103.28.36.200`): created `/home/nhviolhb/vioba_standby/{www,backups}`, attached `mirror.vioba.org` subdomain, created chrooted FTP user `ci_deploy@vioba.org`, and added `mirror` `A` record (`103.28.36.200`) on `zonedns.vn`.
 
-#### Phase 1: Foundation & Firebase Configuration
-- **1.1** Initialize Next.js (App Router, TypeScript, Tailwind CSS) configured with `output: 'export'` and `images: { unoptimized: true }` in `next.config.ts`.
-- **1.2** Configure `firebase.json` (`cleanUrls: true`, static asset cache headers, redirects placeholder), `firestore.rules`, `firestore.indexes.json`, and `storage.rules`.
-- **1.3** Implement shared TypeScript CMS schema (`src/types/cms.ts`), Firebase Client SDK (`src/lib/firebase-client.ts` for `/admin` only), and Firebase Admin SDK (`src/lib/firebase-admin.ts` for build/migration scripts).
-- **1.4** Create the build-time content fetcher (`scripts/fetch-content.ts`) reading `status == 'published'` documents from Firestore into gitignored `.content-cache/` JSON files, plus typed loaders (`src/lib/content.ts`).
+#### Phase 1: Foundation & Firebase Configuration (Completed 2026-12-14)
+- **1.1** ✅ Initialized Next.js 15 (App Router, TypeScript, Tailwind CSS v4) with `output: 'export'`, `images: { unoptimized: true }`, VIOBA brand theme (`src/app/globals.css`), `Roboto_Slab` + `Nunito_Sans` (`src/app/layout.tsx`), and verified static build shell.
+- **1.2** ✅ Configured `.firebaserc`, `firebase.json` (`cleanUrls: true`, cache headers, `noindex` on `/admin/**`), `firestore.rules`, `firestore.indexes.json`, and `storage.rules`.
+- **1.3** ✅ Implemented extensible `BaseContentDoc` schema (`src/types/cms.ts`), central collection registry (`src/lib/collections.ts`), Firebase Client SDK (`src/lib/firebase-client.ts`), Firebase Admin SDK (`src/lib/firebase-admin.ts`), and `.env.example`.
+- **1.4** ✅ Created build-time content fetcher (`scripts/fetch-content.ts`) and typed loaders (`src/lib/content.ts`).
 
 #### Phase 2: WordPress Migration & REST API Reconciliation
 - **2.1** Build `migration/import-wordpress.ts` to parse the WXR XML dump, extracting VI/EN content, SEO metadata, categories, tags, drafts, and attachments.

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  /* Primary VIOBA brand palette (extracted from live vioba.org audit) */
+  --color-vioba-purple: #753999;
+  --color-vioba-coral: #ff6660;
+  --color-vioba-sand: #f8f0e7;
+  --color-vioba-lavender: #e9ddf1;
+  --color-vioba-ink: #333333;
+  --color-vioba-muted: #6b7280;
+
+  /* Logo & secondary accents */
+  --color-vioba-sky: #0099cc;
+  --color-vioba-sky-soft: #dff6f9;
+  --color-vioba-sun: #ffcc33;
+  --color-vioba-leaf: #99cc33;
+  --color-vioba-orange: #ff9966;
+
+  /* Typography */
+  --font-heading: var(--font-roboto-slab), Georgia, serif;
+  --font-sans: var(--font-nunito-sans), system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color: var(--color-vioba-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+  }
+}

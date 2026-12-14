@@ -60,3 +60,12 @@
 3. **DNS & Email**: Confirmed **Microsoft 365** (`vioba-org.mail.protection.outlook.com.`) handles email and `zonedns.vn` handles DNS. Documented why the earlier Cloudflare attempt failed (clearing NS slots 3 & 4, disabling DNSSEC, avoiding `Flexible` SSL loops) and the `DNS Only` (Grey Cloud) rule required for Firebase Hosting behind Cloudflare.
 4. **NhanHoa Secondary Roles (Locked-In)**: Retain NhanHoa until `14/05/2028` for `legacy.vioba.org` (Basic-Auth WP archive) and `mirror.vioba.org` (automated FTPS warm-standby static mirror + rolling 20-snapshot compressed Firestore JSON backups outside webroot). Full cPanel directory isolation, LiteSpeed `.htaccess` parity, emergency DNS failover runbook, and May 2028 sunset checklist documented in `docs/implementation-plan.md`.
 5. **Implementation Roadmap & Guided Mode**: Locked in Phase 0–5 step-by-step execution steps in `docs/implementation-plan.md`; every step will be executed with detailed, click-by-click and command-by-command guidance.
+
+## Phase 0 & Phase 1 Progress (2026-12-14)
+- **Phase 0 Completed**:
+  - Created Firebase Blaze project `vioba-org` (`₫25,000` budget alert), enabled Auth, Firestore (`asia-southeast1`), Storage (`us-west1` Always-Free region), Hosting, and seeded admins (`contact@vioba.org`, `duclm92@gmail.com`).
+  - Exported `migration/raw/vioba-export.xml` (1.88 MB, 298 items) and audited live `https://vioba.org/` UI/UX + Yoast `sitemap_index.xml` (31 posts, 9 pages, 6 `khoa-hoc`, 5 `docs`, 7 partner logos, TranslatePress free + Twenty Twenty-Five + Stackable + Yoast SEO).
+  - Configured NhanHoa `mirror.vioba.org` (`nhviolhb`, IP `103.28.36.200`, `/home/nhviolhb/vioba_standby/{www,backups}`, chrooted FTP `ci_deploy@vioba.org`, DNS `A` record on `zonedns.vn`).
+- **Phase 1 Completed**:
+  - Scaffolded Next.js 15 App Router (`output: 'export'`), Tailwind CSS v4 (VIOBA palette `#753999` / `#ff6660` / `#f8f0e7` / `#e9ddf1`, `Roboto Slab` + `Nunito Sans`), Firebase config & security rules, extensible `BaseContentDoc` CMS types + `src/lib/collections.ts` registry, Firebase SDK helpers, `scripts/fetch-content.ts`, and `src/lib/content.ts`.
+  - Added office handoff instructions in `README.md` for resuming on another computer before Phase 2.

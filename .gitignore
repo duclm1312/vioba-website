@@ -7,6 +7,8 @@ node_modules/
 .next/
 out/
 .content-cache/
+next-env.d.ts
+*.tsbuildinfo
 
 # Environment & secrets
 .env
