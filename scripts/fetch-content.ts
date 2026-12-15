@@ -79,10 +79,19 @@ async function fetchPublished<T extends { id: string }>(
   const snap = await db
     .collection(collectionName)
     .where('status', '==', 'published')
-    .orderBy(orderField, orderDirection)
     .get();
 
-  return snap.docs.map((doc) => ({ ...(doc.data() as Omit<T, 'id'>), id: doc.id }) as T);
+  const docs = snap.docs.map((doc) => ({ ...(doc.data() as Omit<T, 'id'>), id: doc.id }) as T);
+  const multiplier = orderDirection === 'asc' ? 1 : -1;
+
+  return docs.sort((a, b) => {
+    const valA = (a as Record<string, unknown>)[orderField];
+    const valB = (b as Record<string, unknown>)[orderField];
+    if (typeof valA === 'number' && typeof valB === 'number') {
+      return (valA - valB) * multiplier;
+    }
+    return String(valA ?? '').localeCompare(String(valB ?? '')) * multiplier;
+  });
 }
 
 async function main(): Promise<void> {
@@ -96,16 +105,16 @@ async function main(): Promise<void> {
         fetchPublished<ResourceDoc>('resources', 'publishedAt', 'desc'),
         db.collection('pages').where('status', '==', 'published').get(),
         fetchPublished<PartnerDoc>('partners', 'order', 'asc'),
-        db.collection('categories').orderBy('order', 'asc').get(),
+        db.collection('categories').get(),
         db.doc('settings/site').get(),
       ]);
 
     const pages = pagesSnap.docs.map(
       (doc) => ({ ...(doc.data() as Omit<PageDoc, 'id'>), id: doc.id }) as PageDoc
     );
-    const categories = categoriesSnap.docs.map(
-      (doc) => ({ ...(doc.data() as Omit<CategoryDoc, 'id'>), id: doc.id }) as CategoryDoc
-    );
+    const categories = categoriesSnap.docs
+      .map((doc) => ({ ...(doc.data() as Omit<CategoryDoc, 'id'>), id: doc.id }) as CategoryDoc)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const settings = settingsSnap.exists
       ? ({ ...DEFAULT_SETTINGS, ...(settingsSnap.data() as Partial<SiteSettingsDoc>) } satisfies SiteSettingsDoc)
       : DEFAULT_SETTINGS;

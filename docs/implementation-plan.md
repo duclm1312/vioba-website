@@ -387,7 +387,7 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 | :--- | :--- | :--- |
 | **Phase 0: Pre-Code & Audit** ✅ | Firebase Blaze setup, NhanHoa prep, WP export & UI audit | Firebase Blaze project (`vioba-org`) + `₫25,000` budget alert + Storage (`us-west1`), `mirror.vioba.org` cPanel & FTP prep (`103.28.36.200`), WXR XML export (`298` items), live `vioba.org` UI/UX & Yoast sitemap audit. |
 | **Phase 1: Foundation** ✅ | Project scaffolding & Firebase config | Next.js 15 (`output: 'export'`), Tailwind CSS v4 (VIOBA palette & fonts), TypeScript, Firebase SDKs, `.firebaserc`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `storage.rules`, extensible `cms.ts` + `collections.ts`, `fetch-content.ts` + `content.ts`. |
-| **Phase 2: WP Migration** | Ingest & verify existing `vioba.org` content | WXR XML importer + WP REST API cross-check script → converts HTML to BlockNote blocks, converts images to WebP in Firebase Storage, imports to Firestore, generates 301 redirect map. |
+| **Phase 2: WP Migration** ✅ | Ingest & verify existing `vioba.org` content | `migration/import-wordpress.ts` + `migration/lib/html-to-blocks.ts`: converted `113` media assets to WebP in Firebase Storage, imported `30` posts (`29` published, `1` draft), `6` courses, `5` resources, `8` pages, `7` partners, `3` categories, `settings/site`, and `74` 301 redirects (`51 / 51` live Yoast URLs matched). |
 | **Phase 3: Public Static Site** | Improved UI, bilingual routes, SEO & Pagefind | Upgraded VI + `/en` design system, semantic block renderer, `hreflang` + canonical + JSON-LD, `sitemap.xml` + `robots.txt` + `.htaccess` parity, Pagefind static search modal. |
 | **Phase 4: Custom `/admin` CMS** | Editor, Auth, Media & Preview | Firebase Auth login, Dashboard, Posts/Pages/Resources managers, side-by-side VI/EN **BlockNote** editor (slash commands, drag-and-drop, debounced auto-save), Live Preview, Firebase Storage WebP/PDF Media Library. |
 | **Phase 5: Publish Pipeline & Cutover** | CI/CD, NhanHoa standby/legacy, QA & Launch | Deploy 2nd Gen `triggerPublish` Cloud Function + Secret Manager, GitHub Actions workflow (`fetch-content` → `next build` → `pagefind` → `firebase deploy` + FTPS sync to `mirror.vioba.org` & `backups/`), `legacy.vioba.org` Basic-Auth freeze, Lighthouse/SEO audit, DNS cutover. |
@@ -408,11 +408,11 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 - **1.3** ✅ Implemented extensible `BaseContentDoc` schema (`src/types/cms.ts`), central collection registry (`src/lib/collections.ts`), Firebase Client SDK (`src/lib/firebase-client.ts`), Firebase Admin SDK (`src/lib/firebase-admin.ts`), and `.env.example`.
 - **1.4** ✅ Created build-time content fetcher (`scripts/fetch-content.ts`) and typed loaders (`src/lib/content.ts`).
 
-#### Phase 2: WordPress Migration & REST API Reconciliation
-- **2.1** Build `migration/import-wordpress.ts` to parse the WXR XML dump, extracting VI/EN content, SEO metadata, categories, tags, drafts, and attachments.
-- **2.2** Build `migration/verify-rest-api.ts` to query `https://vioba.org/wp-json/wp/v2/` (`posts`, `pages`, `categories`, `media`, custom post types) plus the live `sitemap.xml`, cross-checking every live URL and post against the WXR parse and flagging/backfilling any discrepancies.
-- **2.3** Download referenced WordPress media, convert images to optimized WebP (preserving PDFs/docs intact), upload to Firebase Cloud Storage (`uploads/migrated/...`), and create `media` Firestore records.
-- **2.4** Convert legacy WordPress HTML into clean **BlockNote** JSON blocks + semantic HTML, write `posts`, `pages`, `resources`, `categories`, and `settings/site` to Firestore, and generate `migration/redirects-map.json` (legacy WP URLs → new kebab-case VI & `/en` URLs).
+#### Phase 2: WordPress Migration & REST API / Sitemap Reconciliation (Completed 2026-12-15)
+- **2.1** ✅ Built `migration/import-wordpress.ts` and `migration/lib/html-to-blocks.ts` to parse `vioba-export.xml`, strip Stackable/Gutenberg noise and Facebook emoji PNGs, normalize tags, extract ACF course/resource fields, merge the VI/EN ADI post pair, and convert content into semantic HTML + BlockNote JSON blocks.
+- **2.2** ✅ Cross-checked against live `https://vioba.org/sitemap_index.xml` (`51 / 51` live URLs matched, `missing=0`, including `/YYYY/category/slug` permalinks).
+- **2.3** ✅ Downloaded, optimized (`sharp` max 1920px WebP @ 82%), and uploaded `113` unique media assets to Firebase Cloud Storage (`uploads/migrated/...`), creating `113` `media` Firestore records.
+- **2.4** ✅ Committed `posts` (`30`), `courses` (`6`), `resources` (`5`), `pages` (`8`), `partners` (`7`), `categories` (`3`), and `settings/site` to Firestore, generated `74` 301 redirect rules in `migration/redirects-map.json`, and verified with `npm run fetch-content`.
 
 #### Phase 3: Public Static Website (Improved UI, Bilingual & SEO)
 - **3.1** Implement the upgraded VIOBA design system (accessible contrast & readable typography tailored for ageing/NGO audiences, responsive header/footer, mobile navigation, VI ↔ EN language switcher).

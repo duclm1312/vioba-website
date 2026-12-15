@@ -1,0 +1,372 @@
+[
+  {
+    "source": "/en/ve-chung-toi",
+    "destination": "/en/about",
+    "type": 301
+  },
+  {
+    "source": "/en/dich-vu",
+    "destination": "/en/services",
+    "type": 301
+  },
+  {
+    "source": "/en/khoa-hoc",
+    "destination": "/en/courses",
+    "type": 301
+  },
+  {
+    "source": "/en/thu-vien",
+    "destination": "/en/library",
+    "type": 301
+  },
+  {
+    "source": "/en/bai-viet",
+    "destination": "/en/articles",
+    "type": 301
+  },
+  {
+    "source": "/en/lien-he",
+    "destination": "/en/contact",
+    "type": 301
+  },
+  {
+    "source": "/trang-chu-english",
+    "destination": "/en",
+    "type": 301
+  },
+  {
+    "source": "/gia-hoa-dan-so-tai-viet-nam-co-hoi-va-thach-thuc",
+    "destination": "/bai-viet/gia-hoa-dan-so-tai-viet-nam-co-hoi-va-thach-thuc",
+    "type": 301
+  },
+  {
+    "source": "/2025/bai-viet/gia-hoa-dan-so-tai-viet-nam-co-hoi-va-thach-thuc",
+    "destination": "/bai-viet/gia-hoa-dan-so-tai-viet-nam-co-hoi-va-thach-thuc",
+    "type": 301
+  },
+  {
+    "source": "/lam-the-nao-de-thich-ung-voi-mot-xa-hoi-gia-hoa",
+    "destination": "/bai-viet/lam-the-nao-de-thich-ung-voi-mot-xa-hoi-gia-hoa",
+    "type": 301
+  },
+  {
+    "source": "/2025/bai-viet/lam-the-nao-de-thich-ung-voi-mot-xa-hoi-gia-hoa",
+    "destination": "/bai-viet/lam-the-nao-de-thich-ung-voi-mot-xa-hoi-gia-hoa",
+    "type": 301
+  },
+  {
+    "source": "/quang-cao-tuyen-dung-cong-nghe-chung-toi-tuyen-nguoi-lon-tuoi-neu-len-thuc-trang-ve-phan-biet-tuoi-tac",
+    "destination": "/bai-viet/quang-cao-tuyen-dung-cong-nghe-chung-toi-tuyen-nguoi-lon-tuoi-neu-len-thuc-trang-ve-phan-biet-tuoi-tac",
+    "type": 301
+  },
+  {
+    "source": "/2025/bai-viet/quang-cao-tuyen-dung-cong-nghe-chung-toi-tuyen-nguoi-lon-tuoi-neu-len-thuc-trang-ve-phan-biet-tuoi-tac",
+    "destination": "/bai-viet/quang-cao-tuyen-dung-cong-nghe-chung-toi-tuyen-nguoi-lon-tuoi-neu-len-thuc-trang-ve-phan-biet-tuoi-tac",
+    "type": 301
+  },
+  {
+    "source": "/chinh-phu-phe-duyet-chien-luoc-quoc-gia-ve-nguoi-cao-tuoi-den-nam-2035-tam-nhin-den-nam-2045",
+    "destination": "/bai-viet/chinh-phu-phe-duyet-chien-luoc-quoc-gia-ve-nguoi-cao-tuoi-den-nam-2035-tam-nhin-den-nam-2045",
+    "type": 301
+  },
+  {
+    "source": "/2025/bai-viet/chinh-phu-phe-duyet-chien-luoc-quoc-gia-ve-nguoi-cao-tuoi-den-nam-2035-tam-nhin-den-nam-2045",
+    "destination": "/bai-viet/chinh-phu-phe-duyet-chien-luoc-quoc-gia-ve-nguoi-cao-tuoi-den-nam-2035-tam-nhin-den-nam-2045",
+    "type": 301
+  },
+  {
+    "source": "/vioba-dong-hanh-cung-adi-thuc-day-cham-soc-va-nhan-thuc-ve-benh-alzheimer-tai-viet-nam",
+    "destination": "/bai-viet/vioba-dong-hanh-cung-adi-thuc-day-cham-soc-va-nhan-thuc-ve-benh-alzheimer-tai-viet-nam",
+    "type": 301
+  },
+  {
+    "source": "/2025/su-kien/vioba-dong-hanh-cung-adi-thuc-day-cham-soc-va-nhan-thuc-ve-benh-alzheimer-tai-viet-nam",
+    "destination": "/bai-viet/vioba-dong-hanh-cung-adi-thuc-day-cham-soc-va-nhan-thuc-ve-benh-alzheimer-tai-viet-nam",
+    "type": 301
+  },
+  {
+    "source": "/vioba-partners-with-adi-to-promote-alzheimers-care-and-awareness-in-vietnam",
+    "destination": "/en/articles/vioba-partners-with-adi-to-promote-alzheimers-care-and-awareness-in-vietnam",
+    "type": 301
+  },
+  {
+    "source": "/2025/event/vioba-partners-with-adi-to-promote-alzheimers-care-and-awareness-in-vietnam",
+    "destination": "/en/articles/vioba-partners-with-adi-to-promote-alzheimers-care-and-awareness-in-vietnam",
+    "type": 301
+  },
+  {
+    "source": "/nhan-biet-10-dau-hieu-canh-bao-cua-sa-sut-tri-tue-va-benh-alzheimer",
+    "destination": "/bai-viet/nhan-biet-10-dau-hieu-canh-bao-cua-sa-sut-tri-tue-va-benh-alzheimer",
+    "type": 301
+  },
+  {
+    "source": "/2025/bai-viet/nhan-biet-10-dau-hieu-canh-bao-cua-sa-sut-tri-tue-va-benh-alzheimer",
+    "destination": "/bai-viet/nhan-biet-10-dau-hieu-canh-bao-cua-sa-sut-tri-tue-va-benh-alzheimer",
+    "type": 301
+  },
+  {
+    "source": "/vioba-chung-tay-cung-benh-vien-lao-khoa-trung-uong-huong-ung-thang-hanh-dong-phong-chong-benh-alzheimer",
+    "destination": "/bai-viet/vioba-chung-tay-cung-benh-vien-lao-khoa-trung-uong-huong-ung-thang-hanh-dong-phong-chong-benh-alzheimer",
+    "type": 301
+  },
+  {
+    "source": "/2025/su-kien/vioba-chung-tay-cung-benh-vien-lao-khoa-trung-uong-huong-ung-thang-hanh-dong-phong-chong-benh-alzheimer",
+    "destination": "/bai-viet/vioba-chung-tay-cung-benh-vien-lao-khoa-trung-uong-huong-ung-thang-hanh-dong-phong-chong-benh-alzheimer",
+    "type": 301
+  },
+  {
+    "source": "/su-kien-ra-mat-doanh-nghiep-xa-hoi-vioba-vi-mot-viet-nam-gia-hoa-chu-dong",
+    "destination": "/bai-viet/su-kien-ra-mat-doanh-nghiep-xa-hoi-vioba-vi-mot-viet-nam-gia-hoa-chu-dong",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/su-kien-ra-mat-doanh-nghiep-xa-hoi-vioba-vi-mot-viet-nam-gia-hoa-chu-dong",
+    "destination": "/bai-viet/su-kien-ra-mat-doanh-nghiep-xa-hoi-vioba-vi-mot-viet-nam-gia-hoa-chu-dong",
+    "type": 301
+  },
+  {
+    "source": "/vioba-tham-du-hoi-nghi-chien-luoc-alap-2026-tai-bangkok",
+    "destination": "/bai-viet/vioba-tham-du-hoi-nghi-chien-luoc-alap-2026-tai-bangkok",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/vioba-tham-du-hoi-nghi-chien-luoc-alap-2026-tai-bangkok",
+    "destination": "/bai-viet/vioba-tham-du-hoi-nghi-chien-luoc-alap-2026-tai-bangkok",
+    "type": 301
+  },
+  {
+    "source": "/hoi-nghi-toan-cau-lan-thu-37-cua-to-chuc-benh-alzheimer-quoc-te-adi",
+    "destination": "/bai-viet/hoi-nghi-toan-cau-lan-thu-37-cua-to-chuc-benh-alzheimer-quoc-te-adi",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/hoi-nghi-toan-cau-lan-thu-37-cua-to-chuc-benh-alzheimer-quoc-te-adi",
+    "destination": "/bai-viet/hoi-nghi-toan-cau-lan-thu-37-cua-to-chuc-benh-alzheimer-quoc-te-adi",
+    "type": 301
+  },
+  {
+    "source": "/nhung-nguoi-cham-soc-tre-tu-cau-chuyen-cua-tiktoker-hung-kem",
+    "destination": "/bai-viet/nhung-nguoi-cham-soc-tre-tu-cau-chuyen-cua-tiktoker-hung-kem",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/nhung-nguoi-cham-soc-tre-tu-cau-chuyen-cua-tiktoker-hung-kem",
+    "destination": "/bai-viet/nhung-nguoi-cham-soc-tre-tu-cau-chuyen-cua-tiktoker-hung-kem",
+    "type": 301
+  },
+  {
+    "source": "/xoa-bo-khoang-cach-so-thiet-ke-ung-dung-di-dong-than-thien-voi-nguoi-cao-tuoi",
+    "destination": "/bai-viet/xoa-bo-khoang-cach-so-thiet-ke-ung-dung-di-dong-than-thien-voi-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/xoa-bo-khoang-cach-so-thiet-ke-ung-dung-di-dong-than-thien-voi-nguoi-cao-tuoi",
+    "destination": "/bai-viet/xoa-bo-khoang-cach-so-thiet-ke-ung-dung-di-dong-than-thien-voi-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/nghien-cuu-tu-dai-hoc-yale-gia-hoa-khong-dong-nghia-voi-suy-giam-nhieu-nguoi-cao-tuoi-co-the-cai-thien-suc-khoe-theo-thoi-gian",
+    "destination": "/bai-viet/nghien-cuu-tu-dai-hoc-yale-gia-hoa-khong-dong-nghia-voi-suy-giam-nhieu-nguoi-cao-tuoi-co-the-cai-thien-suc-khoe-theo-thoi-gian",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/nghien-cuu-tu-dai-hoc-yale-gia-hoa-khong-dong-nghia-voi-suy-giam-nhieu-nguoi-cao-tuoi-co-the-cai-thien-suc-khoe-theo-thoi-gian",
+    "destination": "/bai-viet/nghien-cuu-tu-dai-hoc-yale-gia-hoa-khong-dong-nghia-voi-suy-giam-nhieu-nguoi-cao-tuoi-co-the-cai-thien-suc-khoe-theo-thoi-gian",
+    "type": 301
+  },
+  {
+    "source": "/mo-hinh-clb-lien-the-he-tu-giup-nhau-duoc-chia-se-tai-hoi-nghi-quoc-te-ve-dan-so",
+    "destination": "/bai-viet/mo-hinh-clb-lien-the-he-tu-giup-nhau-duoc-chia-se-tai-hoi-nghi-quoc-te-ve-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/mo-hinh-clb-lien-the-he-tu-giup-nhau-duoc-chia-se-tai-hoi-nghi-quoc-te-ve-dan-so",
+    "destination": "/bai-viet/mo-hinh-clb-lien-the-he-tu-giup-nhau-duoc-chia-se-tai-hoi-nghi-quoc-te-ve-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/vioba-chung-tay-xay-dung-mang-luoi-cham-soc-suc-khoe-cho-nguoi-cao-tuoi",
+    "destination": "/bai-viet/vioba-chung-tay-xay-dung-mang-luoi-cham-soc-suc-khoe-cho-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/vioba-chung-tay-xay-dung-mang-luoi-cham-soc-suc-khoe-cho-nguoi-cao-tuoi",
+    "destination": "/bai-viet/vioba-chung-tay-xay-dung-mang-luoi-cham-soc-suc-khoe-cho-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/p1-nhan-dien-ma-tran-lua-dao-va-ly-do-nguoi-cao-tuoi-tro-thanh-muc-tieu-vang",
+    "destination": "/bai-viet/p1-nhan-dien-ma-tran-lua-dao-va-ly-do-nguoi-cao-tuoi-tro-thanh-muc-tieu-vang",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/p1-nhan-dien-ma-tran-lua-dao-va-ly-do-nguoi-cao-tuoi-tro-thanh-muc-tieu-vang",
+    "destination": "/bai-viet/p1-nhan-dien-ma-tran-lua-dao-va-ly-do-nguoi-cao-tuoi-tro-thanh-muc-tieu-vang",
+    "type": 301
+  },
+  {
+    "source": "/p2-nhung-vet-thuong-long-va-khung-hoang-niem-tin-he-thong",
+    "destination": "/bai-viet/p2-nhung-vet-thuong-long-va-khung-hoang-niem-tin-he-thong",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/p2-nhung-vet-thuong-long-va-khung-hoang-niem-tin-he-thong",
+    "destination": "/bai-viet/p2-nhung-vet-thuong-long-va-khung-hoang-niem-tin-he-thong",
+    "type": 301
+  },
+  {
+    "source": "/p3-la-chan-da-tang-va-hanh-trinh-tra-lai-su-an-yen",
+    "destination": "/bai-viet/p3-la-chan-da-tang-va-hanh-trinh-tra-lai-su-an-yen",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/p3-la-chan-da-tang-va-hanh-trinh-tra-lai-su-an-yen",
+    "destination": "/bai-viet/p3-la-chan-da-tang-va-hanh-trinh-tra-lai-su-an-yen",
+    "type": 301
+  },
+  {
+    "source": "/vioba-dong-hanh-thuc-day-kinh-te-bac-va-chuyen-doi-so-cho-nguoi-cao-tuoi",
+    "destination": "/bai-viet/vioba-dong-hanh-thuc-day-kinh-te-bac-va-chuyen-doi-so-cho-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/vioba-dong-hanh-thuc-day-kinh-te-bac-va-chuyen-doi-so-cho-nguoi-cao-tuoi",
+    "destination": "/bai-viet/vioba-dong-hanh-thuc-day-kinh-te-bac-va-chuyen-doi-so-cho-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/ngay-the-gioi-phong-chong-nguoc-dai-nguoi-cao-tuoi-tu-goc-khuat-gia-dinh-toi-cam-bay-thoi-dai-so",
+    "destination": "/bai-viet/ngay-the-gioi-phong-chong-nguoc-dai-nguoi-cao-tuoi-tu-goc-khuat-gia-dinh-toi-cam-bay-thoi-dai-so",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/ngay-the-gioi-phong-chong-nguoc-dai-nguoi-cao-tuoi-tu-goc-khuat-gia-dinh-toi-cam-bay-thoi-dai-so",
+    "destination": "/bai-viet/ngay-the-gioi-phong-chong-nguoc-dai-nguoi-cao-tuoi-tu-goc-khuat-gia-dinh-toi-cam-bay-thoi-dai-so",
+    "type": 301
+  },
+  {
+    "source": "/7-cach-don-gian-de-phong-chong-nguoc-dai-nguoi-cao-tuoi",
+    "destination": "/bai-viet/7-cach-don-gian-de-phong-chong-nguoc-dai-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/7-cach-don-gian-de-phong-chong-nguoc-dai-nguoi-cao-tuoi",
+    "destination": "/bai-viet/7-cach-don-gian-de-phong-chong-nguoc-dai-nguoi-cao-tuoi",
+    "type": 301
+  },
+  {
+    "source": "/viet-lai-menh-de-dan-so",
+    "destination": "/bai-viet/viet-lai-menh-de-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/viet-lai-menh-de-dan-so",
+    "destination": "/bai-viet/viet-lai-menh-de-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/chuan-bi-cho-gia-hoa-dan-so-tu-khi-con-tre",
+    "destination": "/bai-viet/chuan-bi-cho-gia-hoa-dan-so-tu-khi-con-tre",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/chuan-bi-cho-gia-hoa-dan-so-tu-khi-con-tre",
+    "destination": "/bai-viet/chuan-bi-cho-gia-hoa-dan-so-tu-khi-con-tre",
+    "type": 301
+  },
+  {
+    "source": "/vioba-unidop-2026-goc-nhin",
+    "destination": "/bai-viet/vioba-unidop-2026-goc-nhin",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/vioba-unidop-2026-goc-nhin",
+    "destination": "/bai-viet/vioba-unidop-2026-goc-nhin",
+    "type": 301
+  },
+  {
+    "source": "/khi-mo-hinh-cau-lac-bo-lien-the-he-tu-giup-nhau-tro-thanh-giai-phap-toan-cau",
+    "destination": "/bai-viet/khi-mo-hinh-cau-lac-bo-lien-the-he-tu-giup-nhau-tro-thanh-giai-phap-toan-cau",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/khi-mo-hinh-cau-lac-bo-lien-the-he-tu-giup-nhau-tro-thanh-giai-phap-toan-cau",
+    "destination": "/bai-viet/khi-mo-hinh-cau-lac-bo-lien-the-he-tu-giup-nhau-tro-thanh-giai-phap-toan-cau",
+    "type": 301
+  },
+  {
+    "source": "/thay-doi-tu-duy-ve-tuoi-tho-10-dinh-kien-sai-lam-ve-gia-hoa-dan-so",
+    "destination": "/bai-viet/thay-doi-tu-duy-ve-tuoi-tho-10-dinh-kien-sai-lam-ve-gia-hoa-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/thay-doi-tu-duy-ve-tuoi-tho-10-dinh-kien-sai-lam-ve-gia-hoa-dan-so",
+    "destination": "/bai-viet/thay-doi-tu-duy-ve-tuoi-tho-10-dinh-kien-sai-lam-ve-gia-hoa-dan-so",
+    "type": 301
+  },
+  {
+    "source": "/ngay-quoc-te-nguoi-cao-tuoi-2026-ky-nguyen-truong-tho-thiet-ke-lai-he-thong-cho-cuoc-song-dai-lau",
+    "destination": "/bai-viet/ngay-quoc-te-nguoi-cao-tuoi-2026-ky-nguyen-truong-tho-thiet-ke-lai-he-thong-cho-cuoc-song-dai-lau",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/ngay-quoc-te-nguoi-cao-tuoi-2026-ky-nguyen-truong-tho-thiet-ke-lai-he-thong-cho-cuoc-song-dai-lau",
+    "destination": "/bai-viet/ngay-quoc-te-nguoi-cao-tuoi-2026-ky-nguyen-truong-tho-thiet-ke-lai-he-thong-cho-cuoc-song-dai-lau",
+    "type": 301
+  },
+  {
+    "source": "/huong-ung-thang-alzheimer-the-gioi-2026-biet-cang-som-hanh-dong-cang-nhieu-huong-toi-mot-ke-hoach-hanh-dong-quoc-gia-ve-sa-sut-tri-tue",
+    "destination": "/bai-viet/huong-ung-thang-alzheimer-the-gioi-2026-biet-cang-som-hanh-dong-cang-nhieu-huong-toi-mot-ke-hoach-hanh-dong-quoc-gia-ve-sa-sut-tri-tue",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/huong-ung-thang-alzheimer-the-gioi-2026-biet-cang-som-hanh-dong-cang-nhieu-huong-toi-mot-ke-hoach-hanh-dong-quoc-gia-ve-sa-sut-tri-tue",
+    "destination": "/bai-viet/huong-ung-thang-alzheimer-the-gioi-2026-biet-cang-som-hanh-dong-cang-nhieu-huong-toi-mot-ke-hoach-hanh-dong-quoc-gia-ve-sa-sut-tri-tue",
+    "type": 301
+  },
+  {
+    "source": "/khi-cham-soc-nguoi-cao-tuoi-duoc-dua-vao-danh-muc-nghe-dao-tao",
+    "destination": "/bai-viet/khi-cham-soc-nguoi-cao-tuoi-duoc-dua-vao-danh-muc-nghe-dao-tao",
+    "type": 301
+  },
+  {
+    "source": "/2026/bai-viet/khi-cham-soc-nguoi-cao-tuoi-duoc-dua-vao-danh-muc-nghe-dao-tao",
+    "destination": "/bai-viet/khi-cham-soc-nguoi-cao-tuoi-duoc-dua-vao-danh-muc-nghe-dao-tao",
+    "type": 301
+  },
+  {
+    "source": "/vioba-de-xuat-chien-luoc-kinh-te-bac-hoi-nguoi-cao-tuoi-viet-nam-2026",
+    "destination": "/bai-viet/vioba-de-xuat-chien-luoc-kinh-te-bac-hoi-nguoi-cao-tuoi-viet-nam-2026",
+    "type": 301
+  },
+  {
+    "source": "/2026/su-kien/vioba-de-xuat-chien-luoc-kinh-te-bac-hoi-nguoi-cao-tuoi-viet-nam-2026",
+    "destination": "/bai-viet/vioba-de-xuat-chien-luoc-kinh-te-bac-hoi-nguoi-cao-tuoi-viet-nam-2026",
+    "type": 301
+  },
+  {
+    "source": "/docs/thuc-day-viec-lam-cho-nguoi-cao-tuoi-trong-boi-canh-gia-hoa-dan-so-tai-viet-nam",
+    "destination": "/thu-vien/thuc-day-viec-lam-cho-nguoi-cao-tuoi-trong-boi-canh-gia-hoa-dan-so-tai-viet-nam",
+    "type": 301
+  },
+  {
+    "source": "/docs/nghi-quyet-80-2026-nq-hdnd",
+    "destination": "/thu-vien/nghi-quyet-80-2026-nq-hdnd",
+    "type": 301
+  },
+  {
+    "source": "/docs/nhan-biet-10-dau-hieu-canh-bao-cua-benh-sa-sut-tri-tue-alzheimer",
+    "destination": "/thu-vien/nhan-biet-10-dau-hieu-canh-bao-cua-benh-sa-sut-tri-tue-alzheimer",
+    "type": 301
+  },
+  {
+    "source": "/docs/phong-chong-benh-alzheimer-va-sa-sut-tri-tue",
+    "destination": "/thu-vien/phong-chong-benh-alzheimer-va-sa-sut-tri-tue",
+    "type": 301
+  },
+  {
+    "source": "/docs/benh-alzheimer-va-sa-sut-tri-tue-buc-tranh-toan-cau-va-tai-viet-nam-khoang-trong-va-nhu-cau",
+    "destination": "/thu-vien/benh-alzheimer-va-sa-sut-tri-tue-buc-tranh-toan-cau-va-tai-viet-nam-khoang-trong-va-nhu-cau",
+    "type": 301
+  }
+]

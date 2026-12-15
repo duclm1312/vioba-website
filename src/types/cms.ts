@@ -56,6 +56,10 @@ export interface CourseDoc extends BaseContentDoc {
   format?: 'online' | 'offline' | 'hybrid';
   duration?: string;
   instructor?: string;
+  fee?: string;
+  registrationUrl?: string;
+  syllabusHtml?: string;
+  requirementsHtml?: string;
   registrationEnabled: boolean;
 }
 
@@ -72,6 +76,10 @@ export interface ResourceDoc extends BaseContentDoc {
   resourceType: 'publication' | 'policy' | 'guide' | 'report' | 'toolkit';
   categoryId?: string;
   tags: string[];
+  author?: string;
+  publishingDate?: string;
+  format?: string;
+  externalDownloadUrl?: string;
   attachments: ResourceAttachment[];
 }
 

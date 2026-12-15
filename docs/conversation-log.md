@@ -69,3 +69,10 @@
 - **Phase 1 Completed**:
   - Scaffolded Next.js 15 App Router (`output: 'export'`), Tailwind CSS v4 (VIOBA palette `#753999` / `#ff6660` / `#f8f0e7` / `#e9ddf1`, `Roboto Slab` + `Nunito Sans`), Firebase config & security rules, extensible `BaseContentDoc` CMS types + `src/lib/collections.ts` registry, Firebase SDK helpers, `scripts/fetch-content.ts`, and `src/lib/content.ts`.
   - Added office handoff instructions in `README.md` for resuming on another computer before Phase 2.
+
+## Phase 2 Progress (2026-12-15)
+- **Phase 2 Completed**:
+  - Built `migration/lib/html-to-blocks.ts` (Stackable/Gutenberg cleaner, Facebook emoji-to-Unicode converter, HTML-to-BlockNote JSON converter, tag normalizer) and `migration/import-wordpress.ts`.
+  - Ran live migration (`npm run migrate:wp`): cross-checked `51 / 51` live Yoast sitemap URLs (`missing=0`), converted and uploaded `113` media assets to Firebase Cloud Storage (`uploads/migrated/*.webp` in `us-west1`), and wrote `30` posts (`29` published including merged VI/EN ADI pair, `1` empty draft), `6` courses, `5` resources, `8` pages (`trang-chu-english` folded into `trang-chu.en`), `7` partners, `3` categories, `113` `media` docs, and `settings/site` to Firestore.
+  - Generated `74` 301 redirect rules in `migration/redirects-map.json` (covering root slugs, `/YYYY/category/slug` post permalinks, `/docs/*` → `/thu-vien/*`, and legacy `/en/<vi-slug>` routes).
+  - Updated `scripts/fetch-content.ts` to sort in-memory (no undeployed composite indexes needed) and verified `npm run fetch-content` + `npm run typecheck` + `npm run build`.

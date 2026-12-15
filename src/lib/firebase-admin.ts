@@ -38,8 +38,14 @@ export function getAdminApp(): App {
   });
 }
 
+let cachedDb: Firestore | undefined;
+
 export function getAdminDb(): Firestore {
-  return getFirestore(getAdminApp());
+  if (!cachedDb) {
+    cachedDb = getFirestore(getAdminApp());
+    cachedDb.settings({ ignoreUndefinedProperties: true });
+  }
+  return cachedDb;
 }
 
 export function getAdminStorage(): Storage {
