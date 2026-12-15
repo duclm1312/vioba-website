@@ -182,12 +182,18 @@ Every translatable document stores a `vi` object and an optional `en` object, pl
 export type PublishStatus = 'draft' | 'published' | 'archived';
 export type PostKind = 'article' | 'news' | 'event';
 
+export interface FocalPoint {
+  x: number;                 // Horizontal percentage (0-100)
+  y: number;                 // Vertical percentage (0-100)
+}
+
 export interface MediaRef {
   url: string;
   altVi: string;
   altEn?: string;
   width?: number;
   height?: number;
+  focalPoint?: FocalPoint;
 }
 
 export interface LocalizedRichContent {
@@ -247,6 +253,7 @@ export interface ResourceDoc extends BaseContentDoc {
 }
 
 // Collection: `pages` (Home, About, Services, Contact, Policy)
+// Note: `pages/trang-chu` uses `sections.heroSlides` (`HeroSlideConfig[]`) for CMS-managed hero slides.
 export interface PageDoc extends BaseContentDoc {
   template: 'home' | 'about' | 'services' | 'contact' | 'policy' | 'standard';
   sections?: Record<string, unknown>;
@@ -287,6 +294,7 @@ export interface MediaDoc {
   height?: number;
   altVi?: string;
   altEn?: string;
+  focalPoint?: FocalPoint;
   uploadedBy: string;
   createdAt: string;
 }
@@ -423,8 +431,8 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 #### Phase 4: Custom `/admin` CMS (BlockNote + Firebase)
 - **4.1** Build the `/admin` SPA shell (`noindex`, `data-pagefind-ignore`) with Firebase Auth login guard verifying `admins/{uid}` and query-parameter routing (`/admin/editor?collection=posts&id=...`).
 - **4.2** Build collection list views (Posts, Pages, Resources, Categories, Site Settings) with status filters (`draft`/`published`/`archived`), search, and slug validation.
-- **4.3** Integrate the **BlockNote** WYSIWYG editor with `/` slash commands, drag-and-drop blocks, side-by-side VI / EN split-pane editing, debounced Firestore auto-save, and Live Preview using the public `BlockRenderer`.
-- **4.4** Build the Media Library & inline uploader (client-side Canvas/WebP conversion up to 1920px @ ~82% quality + PDF upload to Firebase Cloud Storage + `media` collection indexing).
+- **4.3** Integrate the **BlockNote** WYSIWYG editor with `/` slash commands, drag-and-drop blocks, side-by-side VI / EN split-pane editing, debounced Firestore auto-save, Live Preview using the public `BlockRenderer`, an interactive click/drag **Focal Point Picker** on Featured Images (with live multi-aspect crop previews: `Hero`, `Card 16:10`, `Detail Banner`), and a **Homepage Hero Slide Manager** (`pages/trang-chu` `sections.heroSlides`).
+- **4.4** Build the Media Library & inline uploader (client-side Canvas/WebP conversion up to 1920px @ ~82% quality + PDF upload to Firebase Cloud Storage + `media` collection indexing) with a default per-asset **Focal Point Picker** stored on `MediaDoc.focalPoint` that is inherited automatically across posts, courses, resources, and hero slides (and can be overridden per placement).
 
 #### Phase 5: Publish Pipeline, NhanHoa Standby/Legacy & DNS Cutover
 - **5.1** Implement and deploy the 2nd Gen callable Cloud Function `functions/src/index.ts` (`triggerPublish`) verifying admin auth, reading the fine-grained GitHub PAT from **Cloud Secret Manager**, dispatching GitHub Actions, and updating `system/deploy`.

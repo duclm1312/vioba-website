@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Calendar, Clock, Download, FileText, MapPin, User } from 'lucide-react';
 import { formatDate, type Locale } from '@/lib/i18n';
+import { extractMediaKey, getObjectPosition } from '@/lib/media';
 import type { CourseDoc, PartnerDoc, PostDoc, ResourceDoc } from '@/types/cms';
 
 export function PostCard({ post, locale }: { post: PostDoc; locale: Locale }) {
@@ -24,7 +25,10 @@ export function PostCard({ post, locale }: { post: PostDoc; locale: Locale }) {
           <img
             src={post.featuredImage.url}
             alt={(isEn && post.featuredImage.altEn) || post.featuredImage.altVi || loc.title}
-            className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
+            data-focal-img="true"
+            data-focal-key={extractMediaKey(post.featuredImage.url)}
+            style={{ objectPosition: getObjectPosition(post.featuredImage, { x: 50, y: 20 }) }}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             loading="lazy"
           />
         ) : (
@@ -97,7 +101,10 @@ export function CourseCard({
           <img
             src={course.featuredImage.url}
             alt={(isEn && course.featuredImage.altEn) || course.featuredImage.altVi || loc.title}
-            className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
+            data-focal-img="true"
+            data-focal-key={extractMediaKey(course.featuredImage.url)}
+            style={{ objectPosition: getObjectPosition(course.featuredImage, { x: 50, y: 20 }) }}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             loading="lazy"
           />
         ) : (
@@ -198,7 +205,10 @@ export function ResourceCard({ resource, locale }: { resource: ResourceDoc; loca
           <img
             src={resource.featuredImage.url}
             alt={(isEn && resource.featuredImage.altEn) || resource.featuredImage.altVi || loc.title}
-            className="h-full w-full object-cover object-center transition duration-300 hover:scale-[1.03]"
+            data-focal-img="true"
+            data-focal-key={extractMediaKey(resource.featuredImage.url)}
+            style={{ objectPosition: getObjectPosition(resource.featuredImage, { x: 50, y: 50 }) }}
+            className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
             loading="lazy"
           />
         ) : (

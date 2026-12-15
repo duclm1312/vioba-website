@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Nunito_Sans, Roboto_Slab } from 'next/font/google';
+import { FocalPointTuner } from '@/components/dev/FocalPointTuner';
 import './globals.css';
 
 const robotoSlab = Roboto_Slab({
@@ -33,6 +34,7 @@ export default function RootLayout({
     <html lang="vi" className={`${robotoSlab.variable} ${nunitoSans.variable}`}>
       <body className="min-h-screen bg-white text-vioba-ink antialiased">
         {children}
+        {process.env.NODE_ENV === 'development' ? <FocalPointTuner /> : null}
       </body>
     </html>
   );

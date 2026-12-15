@@ -54,6 +54,15 @@ All architecture, hosting, migration, and operational decisions are locked in (f
    - **`firebase-service-account.json`**: Download from **Firebase Console → Project settings → Service accounts → Generate new private key** and save at the repo root (`./firebase-service-account.json`).
    - **`migration/raw/vioba-export.xml`**: Copy from your home PC (only needed until Phase 2 migration finishes, or re-export in 10s from WordPress **Tools → Export → All content**).
 
+### Future Advertising Options (Feasibility Reference)
+The static Next.js (`output: 'export'`) + Firebase Hosting + custom `/admin` CMS architecture supports future advertising slots via two approaches:
+- **Option A — Programmatic Ads (Google AdSense / Google Ad Manager)**:
+  - Load the ad script client-side in public layouts (excluding `/admin` routes) and place a small `<AdSlot />` client component inside reserved containers (e.g., the sticky article sidebar or between sections).
+  - Serve `public/ads.txt` for publisher verification, reserve fixed `min-height` containers to prevent cumulative layout shift (CLS), and disable intrusive Auto Ads overlays (anchor/vignette popups) to preserve accessibility and readability for older adults.
+- **Option B — Direct Sponsor / Partner Banners (via Custom `/admin` CMS)**:
+  - Add a `banners` (or `sponsors`) Firestore collection managed in `/admin` (banner image, destination URL, placement slot such as `article-sidebar` or `home-banner`, active start/end dates, and VI/EN variants).
+  - Pre-rendered into static HTML at build time with zero third-party ad trackers, no ad-blocker loss, and full editorial/brand control—often an ideal fit for CSR/ESG sponsors and age-friendly partners.
+
 ---
 
 See [docs/implementation-plan.md](docs/implementation-plan.md) for the full folder structure, Firestore schema, and phased roadmap.

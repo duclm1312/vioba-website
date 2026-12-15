@@ -8,29 +8,174 @@ import {
   getPublishedResources,
 } from '@/lib/content';
 import type { Locale } from '@/lib/i18n';
+import { extractMediaKey, getObjectPosition } from '@/lib/media';
+import type { MediaRef } from '@/types/cms';
 import { CourseCard, PartnerStrip, PostCard, ResourceCard } from '@/components/public/Cards';
+import { HeroSlider, type HeroSlide } from '@/components/public/HeroSlider';
 
 function extractImagesFromHtml(html: string | undefined): string[] {
   if (!html) return [];
   return Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/gi)).map((m) => m[1]);
 }
 
+function pickHeroMedia(
+  preferredRefs: Array<MediaRef | undefined>,
+  fallbackPool: Array<MediaRef | undefined>,
+  usedUrls: Set<string>,
+): MediaRef | undefined {
+  for (const ref of [...preferredRefs, ...fallbackPool]) {
+    if (ref?.url && !usedUrls.has(ref.url)) {
+      usedUrls.add(ref.url);
+      return ref;
+    }
+  }
+  return undefined;
+}
+
 export function HomeView({ locale }: { locale: Locale }) {
   const isEn = locale === 'en';
   const homePage = getPageBySlug('trang-chu');
   const aboutPage = getPageBySlug('ve-chung-toi');
-  const courses = getPublishedCourses().slice(0, 3);
-  const posts = getPublishedPosts().slice(0, 6);
+  const allCourses = getPublishedCourses();
+  const allPosts = getPublishedPosts();
+  const courses = allCourses.slice(0, 3);
+  const posts = allPosts.slice(0, 6);
   const resources = getPublishedResources().slice(0, 3);
   const partners = getPublishedPartners();
 
   const homeImages = extractImagesFromHtml(homePage?.vi.html);
   const aboutImages = extractImagesFromHtml(aboutPage?.vi.html);
 
-  const heroImage =
-    homeImages[0] ||
-    posts[0]?.featuredImage?.url ||
-    '';
+  const postBySlug = new Map(allPosts.map((p) => [p.slug, p]));
+
+  const fullResFallbackPool: MediaRef[] = [
+    ...allPosts.map((p) => p.featuredImage),
+    ...allCourses.map((c) => c.featuredImage),
+    ...homeImages.map((url) => ({ url, altVi: '' })),
+  ].filter((ref): ref is MediaRef => Boolean(ref?.url && !ref.url.includes('-900x600')));
+
+  const usedHeroUrls = new Set<string>();
+  const slide1Media = pickHeroMedia(
+    [
+      postBySlug.get(
+        'ngay-quoc-te-nguoi-cao-tuoi-2026-ky-nguyen-truong-tho-thiet-ke-lai-he-thong-cho-cuoc-song-dai-lau',
+      )?.featuredImage,
+    ],
+    fullResFallbackPool,
+    usedHeroUrls,
+  );
+  const slide2Media: MediaRef = {
+    url: 'https://firebasestorage.googleapis.com/v0/b/vioba-org.firebasestorage.app/o/uploads%2Fhero%2Flifelong-learning-reading.webp?alt=media&token=0be4e197-b0a1-4258-b0e8-3815a04658b5',
+    altVi: 'Người cao tuổi cùng gia đình đọc sách và học tập suốt đời',
+    altEn: 'Older adult reading a book with family members in lifelong learning',
+    focalPoint: { x: 50, y: 28 },
+  };
+  usedHeroUrls.add(slide2Media.url);
+  const slide3Media = pickHeroMedia(
+    [
+      postBySlug.get(
+        'nghien-cuu-tu-dai-hoc-yale-gia-hoa-khong-dong-nghia-voi-suy-giam-nhieu-nguoi-cao-tuoi-co-the-cai-thien-suc-khoe-theo-thoi-gian',
+      )?.featuredImage,
+    ],
+    fullResFallbackPool,
+    usedHeroUrls,
+  );
+  const slide4Media = pickHeroMedia(
+    [postBySlug.get('lam-the-nao-de-thich-ung-voi-mot-xa-hoi-gia-hoa')?.featuredImage],
+    fullResFallbackPool,
+    usedHeroUrls,
+  );
+
+  const heroSlides: HeroSlide[] = (
+    isEn
+      ? [
+          {
+            image: slide1Media?.url || '',
+            focalPoint: slide1Media?.focalPoint,
+            alt: 'Older adults learning and connecting at a VIOBA community session',
+            eyebrow: 'Vietnam Organisation for Better Ageing',
+            title: 'Creative Solutions for an Ageing Society',
+            description:
+              'Building an active, dignified, and inclusive ecosystem for older adults across Vietnam through lifelong learning, research, and social innovation.',
+            primaryCta: { label: 'Learn about VIOBA', href: '/en/about' },
+            secondaryCta: { label: 'Explore courses', href: '/en/courses' },
+          },
+          {
+            image: slide2Media.url,
+            focalPoint: slide2Media.focalPoint,
+            alt: slide2Media.altEn || 'Older adult reading a book with family members in lifelong learning',
+            eyebrow: 'Lifelong Learning',
+            title: 'Lifelong Learning for an Active Silver Age',
+            description:
+              'Practical, age-friendly courses in brain health, digital safety, AI literacy, and everyday life skills that keep older adults confident and connected.',
+            primaryCta: { label: 'Explore courses', href: '/en/courses' },
+          },
+          {
+            image: slide3Media?.url || '',
+            focalPoint: slide3Media?.focalPoint,
+            alt: 'Older adults collaborating in a community program in Vietnam',
+            eyebrow: 'Consulting & Impact',
+            title: 'Research, Advisory & CSR/ESG Solutions',
+            description:
+              'Evidence-based market research, policy advisory, and tailored CSR/ESG programs helping partners design age-friendly products and services.',
+            primaryCta: { label: 'View services', href: '/en/services' },
+          },
+          {
+            image: slide4Media?.url || '',
+            focalPoint: slide4Media?.focalPoint,
+            alt: 'Intergenerational community gathering supported by VIOBA',
+            eyebrow: 'Community & Partnerships',
+            title: 'Building Age-Friendly Communities Together',
+            description:
+              'Partnering with organizations, businesses, and local communities to champion active ageing and lasting social impact across Vietnam.',
+            primaryCta: { label: 'Partner with us', href: '/en/contact' },
+          },
+        ]
+      : [
+          {
+            image: slide1Media?.url || '',
+            focalPoint: slide1Media?.focalPoint,
+            alt: 'Người cao tuổi học tập và kết nối trong hoạt động cộng đồng của VIOBA',
+            eyebrow: 'Doanh nghiệp Xã hội VIOBA',
+            title: 'Giải pháp sáng tạo cho xã hội già hóa',
+            description:
+              'Kiến tạo hệ sinh thái già hóa chủ động, nhân văn và bao trùm tại Việt Nam thông qua học tập suốt đời, nghiên cứu và đổi mới sáng tạo xã hội.',
+            primaryCta: { label: 'Tìm hiểu về VIOBA', href: '/ve-chung-toi' },
+            secondaryCta: { label: 'Khám phá khóa học', href: '/khoa-hoc' },
+          },
+          {
+            image: slide2Media.url,
+            focalPoint: slide2Media.focalPoint,
+            alt: slide2Media.altVi,
+            eyebrow: 'Học tập suốt đời',
+            title: 'Học tập suốt đời cho tuổi vàng năng động',
+            description:
+              'Các khóa học thực tiễn, thân thiện về sức khỏe não bộ, an toàn số, ứng dụng AI và kỹ năng sống giúp người cao tuổi tự tin và gắn kết.',
+            primaryCta: { label: 'Khám phá khóa học', href: '/khoa-hoc' },
+          },
+          {
+            image: slide3Media?.url || '',
+            focalPoint: slide3Media?.focalPoint,
+            alt: 'Người cao tuổi tham gia hoạt động chia sẻ và phát triển cộng đồng tại Việt Nam',
+            eyebrow: 'Nghiên cứu & Tư vấn',
+            title: 'Nghiên cứu, Tư vấn & Giải pháp CSR/ESG',
+            description:
+              'Nghiên cứu thị trường, phân tích chính sách và thiết kế các chương trình CSR/ESG tạo tác động bền vững cho người cao tuổi và doanh nghiệp.',
+            primaryCta: { label: 'Xem dịch vụ tư vấn', href: '/dich-vu' },
+          },
+          {
+            image: slide4Media?.url || '',
+            focalPoint: slide4Media?.focalPoint,
+            alt: 'Hoạt động kết nối cộng đồng thân thiện với người cao tuổi cùng VIOBA',
+            eyebrow: 'Cộng đồng & Hợp tác',
+            title: 'Kiến tạo cộng đồng thân thiện với người cao tuổi',
+            description:
+              'Đồng hành cùng các tổ chức, doanh nghiệp và địa phương thúc đẩy già hóa chủ động, nâng cao chất lượng sống cho người cao tuổi Việt Nam.',
+            primaryCta: { label: 'Cùng hợp tác', href: '/lien-he' },
+          },
+        ]
+  ).filter((slide) => Boolean(slide.image));
+
   const missionImage =
     aboutImages[0] ||
     homeImages[1] ||
@@ -75,52 +220,11 @@ export function HomeView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      {/* 1. Hero Section with High-Contrast Dark Scrim */}
-      <section className="relative overflow-hidden bg-[#35154a] text-white">
-        {heroImage ? (
-          <img
-            src={heroImage}
-            alt={isEn ? 'Older adults in Vietnam' : 'Người cao tuổi Việt Nam'}
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
-          />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#2c113d]/95 via-[#431b5d]/80 to-[#2c113d]/55" />
-
-        <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-28 sm:px-8 md:pt-24 md:pb-36">
-          <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-vioba-sun">
-            {isEn ? 'Vietnam Organisation for Better Ageing' : 'Doanh nghiệp Xã hội VIOBA'}
-          </span>
-          <h1 className="mt-4 max-w-3xl font-heading text-3xl font-bold leading-tight sm:text-5xl">
-            {isEn
-              ? 'Creative Solutions for an Ageing Society'
-              : 'Giải pháp sáng tạo cho xã hội già hóa'}
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/90">
-            {isEn
-              ? 'Building an active, dignified, and inclusive ecosystem for older adults across Vietnam through lifelong learning, research, and social innovation.'
-              : 'Kiến tạo hệ sinh thái già hóa chủ động, nhân văn và bao trùm tại Việt Nam thông qua học tập suốt đời, nghiên cứu và đổi mới sáng tạo xã hội.'}
-          </p>
-
-          <div className="mt-8 flex flex-wrap gap-3.5">
-            <Link
-              href={isEn ? '/en/about' : '/ve-chung-toi'}
-              className="inline-flex items-center gap-2 rounded-xl bg-vioba-coral px-6 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-vioba-coral-dark"
-            >
-              {isEn ? 'Learn about VIOBA' : 'Tìm hiểu về VIOBA'}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href={isEn ? '/en/courses' : '/khoa-hoc'}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 py-3.5 text-base font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
-            >
-              {isEn ? 'Explore courses' : 'Khám phá khóa học'}
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 1. Full-Clarity Hero Slider with Blurred Ambient Left Background */}
+      <HeroSlider slides={heroSlides} locale={locale} />
 
       {/* 2. Overlapping 3-Card Quick Strip */}
-      <section className="relative z-10 mx-auto -mt-16 max-w-6xl px-5 sm:px-8">
+      <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-5 sm:px-8 md:-mt-12">
         <div className="grid gap-4 md:grid-cols-3">
           <Link
             href={isEn ? '/en/courses' : '/khoa-hoc'}
@@ -196,7 +300,10 @@ export function HomeView({ locale }: { locale: Locale }) {
                 <img
                   src={missionImage}
                   alt={isEn ? 'VIOBA Leadership & Mission' : 'Tầm nhìn và Sứ mệnh VIOBA'}
-                  className="aspect-[4/3] w-full object-cover object-top"
+                  data-focal-img="true"
+                  data-focal-key={extractMediaKey(missionImage)}
+                  style={{ objectPosition: getObjectPosition(missionImage, { x: 50, y: 20 }) }}
+                  className="aspect-[4/3] w-full object-cover"
                   loading="lazy"
                 />
               </div>

@@ -71,7 +71,7 @@ export function ResourceDetailView({
         ]}
       />
 
-      <section className="mx-auto max-w-4xl space-y-8 px-5 py-12 sm:px-8">
+      <section className="mx-auto max-w-6xl space-y-8 px-5 py-12 sm:px-8">
         <Link
           href={listHref}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-vioba-purple hover:text-vioba-coral-dark"

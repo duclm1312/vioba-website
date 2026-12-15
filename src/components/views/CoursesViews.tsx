@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, Calendar, Clock, ExternalLink, MapPin, Tag, User } from 'lucide-react';
 import { getPublishedCourses, getSiteSettings } from '@/lib/content';
 import { formatDate, type Locale } from '@/lib/i18n';
+import { extractMediaKey, getObjectPosition } from '@/lib/media';
 import { buildBreadcrumbJsonLd, buildCourseJsonLd } from '@/lib/seo';
 import { BlockRenderer } from '@/components/public/BlockRenderer';
 import { CourseCard } from '@/components/public/Cards';
@@ -89,7 +90,7 @@ export function CourseDetailView({
         ]}
       />
 
-      <section className="mx-auto max-w-5xl space-y-10 px-5 py-12 sm:px-8">
+      <section className="mx-auto max-w-6xl space-y-10 px-5 py-12 sm:px-8">
         <Link
           href={listHref}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-vioba-purple hover:text-vioba-coral-dark"
@@ -105,7 +106,10 @@ export function CourseDetailView({
               <img
                 src={course.featuredImage.url}
                 alt={course.featuredImage.altVi || loc.title}
-                className="aspect-[16/10] w-full rounded-xl object-cover object-top shadow-sm"
+                data-focal-img="true"
+                data-focal-key={extractMediaKey(course.featuredImage.url)}
+                style={{ objectPosition: getObjectPosition(course.featuredImage, { x: 50, y: 20 }) }}
+                className="aspect-[16/10] w-full rounded-xl object-cover shadow-sm"
               />
             </div>
           ) : null}

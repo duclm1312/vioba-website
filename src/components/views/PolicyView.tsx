@@ -14,7 +14,7 @@ export function PolicyView() {
         breadcrumbs={[{ label: 'Chính sách sử dụng' }]}
       />
 
-      <section className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
+      <section className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
         <div className="rounded-2xl border border-[#ebdfd2] bg-white p-6 shadow-2xs sm:p-10">
           <BlockRenderer html={page?.vi.html || ''} />
         </div>

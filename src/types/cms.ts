@@ -2,12 +2,39 @@ export type PublishStatus = 'draft' | 'published' | 'archived';
 
 export type PostKind = 'article' | 'news' | 'event';
 
+export interface FocalPoint {
+  /** Horizontal percentage (0 = left, 50 = center, 100 = right). */
+  x: number;
+  /** Vertical percentage (0 = top, 50 = center, 100 = bottom). */
+  y: number;
+}
+
 export interface MediaRef {
   url: string;
   altVi: string;
   altEn?: string;
   width?: number;
   height?: number;
+  focalPoint?: FocalPoint;
+}
+
+export interface HeroSlideConfig {
+  id: string;
+  image: MediaRef;
+  eyebrowVi?: string;
+  eyebrowEn?: string;
+  titleVi: string;
+  titleEn: string;
+  descriptionVi: string;
+  descriptionEn: string;
+  primaryCtaLabelVi: string;
+  primaryCtaLabelEn: string;
+  primaryCtaHrefVi: string;
+  primaryCtaHrefEn: string;
+  secondaryCtaLabelVi?: string;
+  secondaryCtaLabelEn?: string;
+  secondaryCtaHrefVi?: string;
+  secondaryCtaHrefEn?: string;
 }
 
 export interface LocalizedRichContent {
@@ -124,6 +151,7 @@ export interface MediaDoc {
   height?: number;
   altVi?: string;
   altEn?: string;
+  focalPoint?: FocalPoint;
   uploadedBy: string;
   createdAt: string;
 }
