@@ -76,3 +76,10 @@
   - Ran live migration (`npm run migrate:wp`): cross-checked `51 / 51` live Yoast sitemap URLs (`missing=0`), converted and uploaded `113` media assets to Firebase Cloud Storage (`uploads/migrated/*.webp` in `us-west1`), and wrote `30` posts (`29` published including merged VI/EN ADI pair, `1` empty draft), `6` courses, `5` resources, `8` pages (`trang-chu-english` folded into `trang-chu.en`), `7` partners, `3` categories, `113` `media` docs, and `settings/site` to Firestore.
   - Generated `74` 301 redirect rules in `migration/redirects-map.json` (covering root slugs, `/YYYY/category/slug` post permalinks, `/docs/*` → `/thu-vien/*`, and legacy `/en/<vi-slug>` routes).
   - Updated `scripts/fetch-content.ts` to sort in-memory (no undeployed composite indexes needed) and verified `npm run fetch-content` + `npm run typecheck` + `npm run build`.
+
+## Phase 3 Progress (2026-12-15)
+- **Phase 3 Completed**:
+  - Downloaded official VIOBA SVG/PNG logos & favicon (`public/images/`, `src/app/icon.png`) and installed `pagefind`.
+  - Built accessible bilingual UI components (`SiteHeader` with inline `VI | EN` toggle + `Ctrl+K` `SearchModal`, `SiteFooter` with zero dead links, `PageHero`, `BlockRenderer`, `PostCard`, `CourseCard`, `ResourceCard`, `PartnerStrip`, `ArticlesExplorer`, `LibraryExplorer`, `ContactForm`, `CourseRegistrationForm`).
+  - Built all VI (`src/app/(public)/(vi)/`) and EN (`src/app/(public)/en/`) routes (`99` static HTML pages via `generateStaticParams()`), per-page metadata + `hreflang` + JSON-LD (`Organization`, `Article`, `Course`, `BreadcrumbList`).
+  - Built `scripts/generate-seo.ts` (`56` URLs in `out/sitemap.xml`, `out/robots.txt`), `scripts/build-redirects.ts` (`74` 301 rules in `firebase.json` and `out/.htaccess` with host-aware `noindex` on `mirror.vioba.org`), `scripts/pack-backup.ts`, and indexed `95` pages (`2,570` words) with `pagefind`.

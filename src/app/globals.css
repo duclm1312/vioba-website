@@ -3,11 +3,13 @@
 @theme {
   /* Primary VIOBA brand palette (extracted from live vioba.org audit) */
   --color-vioba-purple: #753999;
+  --color-vioba-purple-dark: #582875;
   --color-vioba-coral: #ff6660;
+  --color-vioba-coral-dark: #d9413b;
   --color-vioba-sand: #f8f0e7;
   --color-vioba-lavender: #e9ddf1;
   --color-vioba-ink: #333333;
-  --color-vioba-muted: #6b7280;
+  --color-vioba-muted: #5b616e;
 
   /* Logo & secondary accents */
   --color-vioba-sky: #0099cc;
@@ -34,4 +36,116 @@
   h4 {
     font-family: var(--font-heading);
   }
+}
+
+/* Older-adult-friendly editorial typography for CMS rich content */
+.prose-vioba {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--color-vioba-ink);
+}
+
+.prose-vioba > * + * {
+  margin-top: 1.2rem;
+}
+
+.prose-vioba h2 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-vioba-purple);
+}
+
+.prose-vioba h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-vioba-purple-dark);
+}
+
+.prose-vioba h4 {
+  margin-top: 1.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.prose-vioba p {
+  margin-bottom: 0.5rem;
+}
+
+.prose-vioba a {
+  color: var(--color-vioba-purple);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose-vioba a:hover {
+  color: var(--color-vioba-coral-dark);
+}
+
+.prose-vioba ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.prose-vioba ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.prose-vioba li {
+  margin-top: 0.45rem;
+}
+
+.prose-vioba blockquote {
+  border-left: 4px solid var(--color-vioba-purple);
+  background: var(--color-vioba-sand);
+  padding: 1rem 1.25rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  font-style: italic;
+}
+
+.prose-vioba figure {
+  margin: 1.75rem 0;
+}
+
+.prose-vioba img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 0.75rem;
+  box-shadow: 0 6px 20px -8px rgba(45, 22, 62, 0.25);
+}
+
+.prose-vioba figcaption {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-vioba-muted);
+}
+
+.prose-vioba table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.95rem;
+}
+
+.prose-vioba th,
+.prose-vioba td {
+  border: 1px solid #e5d8ee;
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+}
+
+.prose-vioba th {
+  background: var(--color-vioba-lavender);
+  color: var(--color-vioba-purple-dark);
+  font-weight: 700;
 }
