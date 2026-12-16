@@ -243,6 +243,10 @@ export interface ResourceDoc extends BaseContentDoc {
   resourceType: 'publication' | 'policy' | 'guide' | 'report' | 'toolkit';
   categoryId?: string;
   tags: string[];
+  format?: string;
+  embedUrl?: string;
+  embedHeight?: number;
+  externalDownloadUrl?: string;
   attachments: Array<{
     labelVi: string;
     labelEn?: string;
@@ -427,11 +431,12 @@ Because `mirror.vioba.org` is served by LiteSpeed/Apache instead of Firebase Hos
 - **3.2** ✅ Built all bilingual VI (`src/app/(public)/(vi)/...`) and EN (`src/app/(public)/en/...`) routes (`Home`, `About`, `Services`, `Courses` + `[slug]`, `Library` + `[slug]`, `Articles` + `[slug]` with client filter/tags/pagination, `Contact` with inquiry form + map, `Policy`), generating `99` static pages via `generateStaticParams()`.
 - **3.3** ✅ Added per-page SEO metadata, `hreflang` alternates, canonical URLs (`src/lib/seo.ts`), and JSON-LD (`Organization`, `Article`, `Course`, `BreadcrumbList`).
 - **3.4** ✅ Built `scripts/generate-seo.ts` (`out/sitemap.xml` with `56` URLs + `out/robots.txt`), `scripts/build-redirects.ts` (`firebase.json` + `out/.htaccess` with `74` 301s and host-aware `noindex` on `mirror.vioba.org`), `scripts/pack-backup.ts` (`out-backups/*.json.gz`), and **Pagefind** static search (`95` pages, `2,570` words indexed).
+- **3.5** ✅ Implemented the Universal Document Embed Viewer (`src/lib/embed.ts`, `src/components/public/DocumentEmbedViewer.tsx`, `BlockRenderer` `<div data-doc-embed>` inline support, and `LibraryViews` integration) supporting **Box.com**, **Google Drive / Docs / Slides / Sheets**, **OneDrive / SharePoint**, **Office Online** (`.doc`/`.docx`/`.ppt`/`.pptx`/`.xls`/`.xlsx`), and direct **PDF** files with fullscreen expand, multi-file tabs, and legacy `[/dflip]` sanitization.
 
 #### Phase 4: Custom `/admin` CMS (BlockNote + Firebase)
 - **4.1** Build the `/admin` SPA shell (`noindex`, `data-pagefind-ignore`) with Firebase Auth login guard verifying `admins/{uid}` and query-parameter routing (`/admin/editor?collection=posts&id=...`).
 - **4.2** Build collection list views (Posts, Pages, Resources, Categories, Site Settings) with status filters (`draft`/`published`/`archived`), search, and slug validation.
-- **4.3** Integrate the **BlockNote** WYSIWYG editor with `/` slash commands, drag-and-drop blocks, side-by-side VI / EN split-pane editing, debounced Firestore auto-save, Live Preview using the public `BlockRenderer`, an interactive click/drag **Focal Point Picker** on Featured Images (with live multi-aspect crop previews: `Hero`, `Card 16:10`, `Detail Banner`), and a **Homepage Hero Slide Manager** (`pages/trang-chu` `sections.heroSlides`).
+- **4.3** Integrate the **BlockNote** WYSIWYG editor with `/` slash commands (including a custom `/document` embed block for Box.com, Google Drive, OneDrive, and direct PDF/Word/PPT URLs with live preview), drag-and-drop blocks, side-by-side VI / EN split-pane editing, debounced Firestore auto-save, Live Preview using the public `BlockRenderer`, an interactive click/drag **Focal Point Picker** on Featured Images (with live multi-aspect crop previews: `Hero`, `Card 16:10`, `Detail Banner`), a **Homepage Hero Slide Manager** (`pages/trang-chu` `sections.heroSlides`), and an **Embed Document URL** + height field with live preview in the Resource editor.
 - **4.4** Build the Media Library & inline uploader (client-side Canvas/WebP conversion up to 1920px @ ~82% quality + PDF upload to Firebase Cloud Storage + `media` collection indexing) with a default per-asset **Focal Point Picker** stored on `MediaDoc.focalPoint` that is inherited automatically across posts, courses, resources, and hero slides (and can be overridden per placement).
 
 #### Phase 5: Publish Pipeline, NhanHoa Standby/Legacy & DNS Cutover

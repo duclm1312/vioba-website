@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import { ArrowLeft, Calendar, Download, FileText, User } from 'lucide-react';
 import { getPublishedResources } from '@/lib/content';
+import { hasMeaningfulHtml, sanitizeLegacyResourceHtml } from '@/lib/embed';
 import type { Locale } from '@/lib/i18n';
 import { buildBreadcrumbJsonLd } from '@/lib/seo';
 import { BlockRenderer } from '@/components/public/BlockRenderer';
+import {
+  DocumentEmbedViewer,
+  type DocumentEmbedItem,
+} from '@/components/public/DocumentEmbedViewer';
 import { JsonLd } from '@/components/public/JsonLd';
 import { LibraryExplorer } from '@/components/public/LibraryExplorer';
 import { PageHero } from '@/components/public/PageHero';
@@ -38,6 +43,34 @@ export function LibraryListView({ locale }: { locale: Locale }) {
   );
 }
 
+function buildResourceEmbedItems(
+  resource: ResourceDoc,
+  title: string,
+  isEn: boolean,
+): DocumentEmbedItem[] {
+  const items: DocumentEmbedItem[] = [];
+  const seenUrls = new Set<string>();
+
+  const pushItem = (url: string | undefined, itemTitle: string, format?: string) => {
+    const cleanUrl = url?.trim();
+    if (!cleanUrl || seenUrls.has(cleanUrl)) return;
+    seenUrls.add(cleanUrl);
+    items.push({ url: cleanUrl, title: itemTitle, format });
+  };
+
+  pushItem(resource.embedUrl, title, resource.format);
+  pushItem(resource.externalDownloadUrl, title, resource.format);
+
+  for (const att of resource.attachments || []) {
+    const label = (isEn && att.labelEn) || att.labelVi || title;
+    const inferredFormat =
+      att.mimeType === 'application/pdf' ? 'PDF' : resource.format;
+    pushItem(att.url, label, inferredFormat);
+  }
+
+  return items;
+}
+
 export function ResourceDetailView({
   resource,
   locale,
@@ -49,6 +82,11 @@ export function ResourceDetailView({
   const loc = isEn && resource.en.enabled ? resource.en : resource.vi;
   const listHref = isEn ? '/en/library' : '/thu-vien';
   const slug = isEn ? resource.enSlug || resource.slug : resource.slug;
+
+  const cleanExcerpt = sanitizeLegacyResourceHtml(loc.excerpt);
+  const cleanedHtml = sanitizeLegacyResourceHtml(loc.html);
+  const showBodyCard = hasMeaningfulHtml(cleanedHtml);
+  const embedItems = buildResourceEmbedItems(resource, loc.title, isEn);
 
   return (
     <>
@@ -64,7 +102,7 @@ export function ResourceDetailView({
         locale={locale}
         eyebrow={resource.format || (isEn ? 'Resource' : 'Tài liệu')}
         title={loc.title}
-        description={loc.excerpt}
+        description={cleanExcerpt || undefined}
         breadcrumbs={[
           { label: isEn ? 'Library' : 'Thư viện', href: listHref },
           { label: loc.title },
@@ -115,9 +153,19 @@ export function ResourceDetailView({
           ) : null}
         </div>
 
-        <div className="rounded-2xl border border-[#ebdfd2] bg-white p-6 shadow-2xs sm:p-10">
-          <BlockRenderer html={loc.html} />
-        </div>
+        {embedItems.length > 0 ? (
+          <DocumentEmbedViewer
+            items={embedItems}
+            height={resource.embedHeight}
+            locale={locale}
+          />
+        ) : null}
+
+        {showBodyCard ? (
+          <div className="rounded-2xl border border-[#ebdfd2] bg-white p-6 shadow-2xs sm:p-10">
+            <BlockRenderer html={cleanedHtml} locale={locale} />
+          </div>
+        ) : null}
       </section>
     </>
   );

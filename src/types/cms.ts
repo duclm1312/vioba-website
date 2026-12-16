@@ -106,6 +106,8 @@ export interface ResourceDoc extends BaseContentDoc {
   author?: string;
   publishingDate?: string;
   format?: string;
+  embedUrl?: string;
+  embedHeight?: number;
   externalDownloadUrl?: string;
   attachments: ResourceAttachment[];
 }

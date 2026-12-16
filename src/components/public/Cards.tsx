@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Calendar, Clock, Download, FileText, MapPin, User } from 'lucide-react';
+import { sanitizeLegacyResourceHtml } from '@/lib/embed';
 import { formatDate, type Locale } from '@/lib/i18n';
 import { extractMediaKey, getObjectPosition } from '@/lib/media';
 import type { CourseDoc, PartnerDoc, PostDoc, ResourceDoc } from '@/types/cms';
@@ -197,6 +198,7 @@ export function ResourceCard({ resource, locale }: { resource: ResourceDoc; loca
   const slug = isEn ? resource.enSlug || resource.slug : resource.slug;
   const href = isEn ? `/en/library/${slug}` : `/thu-vien/${slug}`;
   const typeLabel = RESOURCE_TYPE_LABELS[resource.resourceType][locale];
+  const cleanExcerpt = sanitizeLegacyResourceHtml(loc.excerpt);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e6d9ec] bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
@@ -239,9 +241,9 @@ export function ResourceCard({ resource, locale }: { resource: ResourceDoc; loca
           <Link href={href}>{loc.title}</Link>
         </h3>
 
-        {loc.excerpt ? (
+        {cleanExcerpt ? (
           <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-vioba-muted">
-            {loc.excerpt}
+            {cleanExcerpt}
           </p>
         ) : null}
 
