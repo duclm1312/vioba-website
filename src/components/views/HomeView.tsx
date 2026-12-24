@@ -7,6 +7,7 @@ import {
   getPublishedPosts,
   getPublishedResources,
 } from '@/lib/content';
+import { getCourseLifecycle } from '@/lib/courses';
 import type { Locale } from '@/lib/i18n';
 import { extractMediaKey, getObjectPosition } from '@/lib/media';
 import type { MediaRef } from '@/types/cms';
@@ -38,7 +39,10 @@ export function HomeView({ locale }: { locale: Locale }) {
   const aboutPage = getPageBySlug('ve-chung-toi');
   const allCourses = getPublishedCourses();
   const allPosts = getPublishedPosts();
-  const courses = allCourses.slice(0, 3);
+  const completedCourses = allCourses
+    .filter((c) => getCourseLifecycle(c) === 'completed')
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+  const courses = (completedCourses.length > 0 ? completedCourses : allCourses).slice(0, 3);
   const posts = allPosts.slice(0, 6);
   const resources = getPublishedResources().slice(0, 3);
   const partners = getPublishedPartners();
@@ -98,17 +102,7 @@ export function HomeView({ locale }: { locale: Locale }) {
             description:
               'Building an active, dignified, and inclusive ecosystem for older adults across Vietnam through lifelong learning, research, and social innovation.',
             primaryCta: { label: 'Learn about VIOBA', href: '/en/about' },
-            secondaryCta: { label: 'Explore courses', href: '/en/courses' },
-          },
-          {
-            image: slide2Media.url,
-            focalPoint: slide2Media.focalPoint,
-            alt: slide2Media.altEn || 'Older adult reading a book with family members in lifelong learning',
-            eyebrow: 'Lifelong Learning',
-            title: 'Lifelong Learning for an Active Silver Age',
-            description:
-              'Practical, age-friendly courses in brain health, digital safety, AI literacy, and everyday life skills that keep older adults confident and connected.',
-            primaryCta: { label: 'Explore courses', href: '/en/courses' },
+            secondaryCta: { label: 'Sustainable solutions', href: '/en/services' },
           },
           {
             image: slide3Media?.url || '',
@@ -130,6 +124,16 @@ export function HomeView({ locale }: { locale: Locale }) {
               'Partnering with organizations, businesses, and local communities to champion active ageing and lasting social impact across Vietnam.',
             primaryCta: { label: 'Partner with us', href: '/en/contact' },
           },
+          {
+            image: slide2Media.url,
+            focalPoint: slide2Media.focalPoint,
+            alt: slide2Media.altEn || 'Older adult reading a book with family members in lifelong learning',
+            eyebrow: 'Lifelong Learning',
+            title: 'Lifelong Learning for an Active Silver Age',
+            description:
+              'Practical, age-friendly courses in brain health, digital safety, AI literacy, and everyday life skills that keep older adults confident and connected.',
+            primaryCta: { label: 'Explore courses', href: '/en/courses' },
+          },
         ]
       : [
           {
@@ -141,17 +145,7 @@ export function HomeView({ locale }: { locale: Locale }) {
             description:
               'Kiến tạo hệ sinh thái già hóa chủ động, nhân văn và bao trùm tại Việt Nam thông qua học tập suốt đời, nghiên cứu và đổi mới sáng tạo xã hội.',
             primaryCta: { label: 'Tìm hiểu về VIOBA', href: '/ve-chung-toi' },
-            secondaryCta: { label: 'Khám phá khóa học', href: '/khoa-hoc' },
-          },
-          {
-            image: slide2Media.url,
-            focalPoint: slide2Media.focalPoint,
-            alt: slide2Media.altVi,
-            eyebrow: 'Học tập suốt đời',
-            title: 'Học tập suốt đời cho tuổi vàng năng động',
-            description:
-              'Các khóa học thực tiễn, thân thiện về sức khỏe não bộ, an toàn số, ứng dụng AI và kỹ năng sống giúp người cao tuổi tự tin và gắn kết.',
-            primaryCta: { label: 'Khám phá khóa học', href: '/khoa-hoc' },
+            secondaryCta: { label: 'Các giải pháp bền vững', href: '/dich-vu' },
           },
           {
             image: slide3Media?.url || '',
@@ -172,6 +166,16 @@ export function HomeView({ locale }: { locale: Locale }) {
             description:
               'Đồng hành cùng các tổ chức, doanh nghiệp và địa phương thúc đẩy già hóa chủ động, nâng cao chất lượng sống cho người cao tuổi Việt Nam.',
             primaryCta: { label: 'Cùng hợp tác', href: '/lien-he' },
+          },
+          {
+            image: slide2Media.url,
+            focalPoint: slide2Media.focalPoint,
+            alt: slide2Media.altVi,
+            eyebrow: 'Học tập suốt đời',
+            title: 'Học tập suốt đời cho tuổi vàng năng động',
+            description:
+              'Các khóa học thực tiễn, thân thiện về sức khỏe não bộ, an toàn số, ứng dụng AI và kỹ năng sống giúp người cao tuổi tự tin và gắn kết.',
+            primaryCta: { label: 'Khám phá khóa học', href: '/khoa-hoc' },
           },
         ]
   ).filter((slide) => Boolean(slide.image));
@@ -227,27 +231,6 @@ export function HomeView({ locale }: { locale: Locale }) {
       <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-5 sm:px-8 md:-mt-12">
         <div className="grid gap-4 md:grid-cols-3">
           <Link
-            href={isEn ? '/en/courses' : '/khoa-hoc'}
-            className="group flex flex-col justify-between rounded-2xl border border-[#e9dac7] bg-vioba-sand p-6 shadow-md transition hover:-translate-y-1"
-          >
-            <div>
-              <GraduationCap className="h-8 w-8 text-vioba-purple" />
-              <h2 className="mt-3 font-heading text-xl font-bold text-vioba-purple">
-                {isEn ? 'Latest Courses' : 'Khóa học mới nhất'}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-vioba-ink/85">
-                {isEn
-                  ? 'Practical courses on brain health, AI literacy, digital safety, and smartphone photography.'
-                  : 'Các khóa học thực tiễn về sức khỏe não bộ, ứng dụng AI, an toàn số và kỹ năng sống.'}
-              </p>
-            </div>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-vioba-coral-dark group-hover:underline">
-              {isEn ? 'View courses' : 'Xem các khóa học'}
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-
-          <Link
             href={isEn ? '/en/services' : '/dich-vu'}
             className="group flex flex-col justify-between rounded-2xl border border-[#dac6e7] bg-vioba-lavender p-6 shadow-md transition hover:-translate-y-1"
           >
@@ -285,6 +268,27 @@ export function HomeView({ locale }: { locale: Locale }) {
             </div>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-vioba-sun group-hover:underline">
               {isEn ? 'Partner with us' : 'Cùng hợp tác'}
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+
+          <Link
+            href={isEn ? '/en/courses' : '/khoa-hoc'}
+            className="group flex flex-col justify-between rounded-2xl border border-[#e9dac7] bg-vioba-sand p-6 shadow-md transition hover:-translate-y-1"
+          >
+            <div>
+              <GraduationCap className="h-8 w-8 text-vioba-purple" />
+              <h2 className="mt-3 font-heading text-xl font-bold text-vioba-purple">
+                {isEn ? 'Training Programs' : 'Năng lực đào tạo'}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-vioba-ink/85">
+                {isEn
+                  ? 'Past courses delivered and tailored modules on brain health, digital safety, and active ageing.'
+                  : 'Hồ sơ các khóa học đã triển khai và chuyên đề về sức khỏe não bộ, an toàn số và kỹ năng sống.'}
+              </p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-vioba-coral-dark group-hover:underline">
+              {isEn ? 'View training portfolio' : 'Xem hồ sơ đào tạo'}
               <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
@@ -398,22 +402,27 @@ export function HomeView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      {/* 5. Lifelong Learning Courses */}
+      {/* 5. Training Portfolio Showcase */}
       <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 md:py-20">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
+          <div className="max-w-2xl">
             <p className="text-xs font-extrabold uppercase tracking-widest text-vioba-coral-dark">
-              {isEn ? 'Lifelong Learning' : 'Học tập suốt đời'}
+              {isEn ? 'Training Portfolio' : 'Năng lực đào tạo'}
             </p>
             <h2 className="mt-2 font-heading text-3xl font-bold text-vioba-purple sm:text-4xl">
-              {isEn ? 'Our Courses' : 'Các khóa học của chúng tôi'}
+              {isEn ? 'Featured Training Programs' : 'Các chương trình đào tạo tiêu biểu'}
             </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-vioba-muted sm:text-base">
+              {isEn
+                ? 'Practical programs delivered by VIOBA and expert partners—available for tailored collaboration with organizations and communities.'
+                : 'Những khóa học thực tiễn VIOBA đã triển khai cùng đội ngũ chuyên gia — sẵn sàng thiết kế riêng theo nhu cầu tổ chức và cộng đồng.'}
+            </p>
           </div>
           <Link
             href={isEn ? '/en/courses' : '/khoa-hoc'}
-            className="inline-flex items-center gap-2 rounded-xl bg-vioba-coral px-5 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-coral-dark"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-vioba-purple px-5 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-purple-dark"
           >
-            {isEn ? 'View all courses' : 'Xem thêm các khóa học khác'}
+            {isEn ? 'View all programs' : 'Xem toàn bộ hồ sơ đào tạo'}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

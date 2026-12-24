@@ -96,7 +96,7 @@ export function ContactView({ locale }: { locale: Locale }) {
             <div className="overflow-hidden rounded-2xl border border-[#ebdfd2] shadow-2xs">
               <iframe
                 title="VIOBA Office Map"
-                src="https://www.google.com/maps?q=17+ngo+167+Tay+Son,+Dong+Da,+Ha+Noi&output=embed"
+                src="https://www.google.com/maps?q=17+ngo+167+Tay+Son,+Kim+Lien,+Ha+Noi&output=embed"
                 className="h-64 w-full border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

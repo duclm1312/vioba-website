@@ -29,7 +29,7 @@ export async function generateMetadata({
     locale: 'en',
     alternateViPath: `/thu-vien/${resource.slug}`,
     alternateEnPath: `/en/library/${enSlug}`,
-    image: resource.featuredImage?.url,
+    image: resource.enFeaturedImage?.url || resource.featuredImage?.url,
   });
 }
 

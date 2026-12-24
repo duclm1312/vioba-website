@@ -7,6 +7,8 @@
     "fetch-content": "tsx scripts/fetch-content.ts",
     "migrate:wp:dry": "tsx migration/import-wordpress.ts --dry-run",
     "migrate:wp": "tsx migration/import-wordpress.ts",
+    "migrate:helpage:dry": "tsx migration/import-helpage-library.ts --dry-run",
+    "migrate:helpage": "tsx migration/import-helpage-library.ts --commit",
     "build": "next build",
     "build:seo": "tsx scripts/generate-seo.ts && tsx scripts/build-redirects.ts",
     "build:search": "pagefind --site out",

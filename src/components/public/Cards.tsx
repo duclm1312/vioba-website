@@ -1,6 +1,14 @@
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Calendar, Clock, Download, FileText, MapPin, User } from 'lucide-react';
+import { ArrowRight, BookOpen, Calendar, Clock, Download, MapPin, User } from 'lucide-react';
+import {
+  decodeCourseTitle,
+  formatCourseMonthYear,
+  getCourseLifecycle,
+  normalizeViobaBrand,
+  shouldShowInstructor,
+} from '@/lib/courses';
 import { sanitizeLegacyResourceHtml } from '@/lib/embed';
+import { getResourceTypeLabel } from '@/lib/library-taxonomies';
 import { formatDate, type Locale } from '@/lib/i18n';
 import { extractMediaKey, getObjectPosition } from '@/lib/media';
 import type { CourseDoc, PartnerDoc, PostDoc, ResourceDoc } from '@/types/cms';
@@ -89,9 +97,25 @@ export function CourseCard({
 }) {
   const isEn = locale === 'en';
   const loc = isEn && course.en.enabled ? course.en : course.vi;
+  const cleanTitle = decodeCourseTitle(loc.title);
+  const lifecycle = getCourseLifecycle(course);
   const slug = isEn ? course.enSlug || course.slug : course.slug;
   const href = isEn ? `/en/courses/${slug}` : `/khoa-hoc/${slug}`;
   const surfaceClass = variant === 'sand' ? 'bg-vioba-sand' : 'bg-vioba-lavender/65';
+  const badgeClass =
+    lifecycle === 'curriculum'
+      ? 'bg-vioba-sun text-vioba-ink'
+      : lifecycle === 'active'
+        ? 'bg-vioba-purple text-white'
+        : 'bg-[#4b2d63]/90 text-white';
+  const badgeLabel =
+    lifecycle === 'curriculum'
+      ? isEn
+        ? 'On-Demand Topic'
+        : 'Đào tạo theo nhu cầu'
+      : lifecycle === 'active'
+        ? `${isEn ? 'Start date' : 'Khai giảng'}: ${formatDate(course.startDate, locale)}`
+        : `${isEn ? 'Completed' : 'Đã tổ chức'} • ${formatCourseMonthYear(course.startDate, locale)}`;
 
   return (
     <article
@@ -101,7 +125,7 @@ export function CourseCard({
         {course.featuredImage?.url ? (
           <img
             src={course.featuredImage.url}
-            alt={(isEn && course.featuredImage.altEn) || course.featuredImage.altVi || loc.title}
+            alt={(isEn && course.featuredImage.altEn) || course.featuredImage.altVi || cleanTitle}
             data-focal-img="true"
             data-focal-key={extractMediaKey(course.featuredImage.url)}
             style={{ objectPosition: getObjectPosition(course.featuredImage, { x: 50, y: 20 }) }}
@@ -114,33 +138,25 @@ export function CourseCard({
           </div>
         )}
         <span
-          className={`absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-bold shadow-xs ${
-            course.isComingSoon
-              ? 'bg-vioba-sun text-vioba-ink'
-              : 'bg-vioba-purple text-white'
-          }`}
+          className={`absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-bold shadow-xs ${badgeClass}`}
         >
-          {course.isComingSoon
-            ? isEn
-              ? 'Coming soon'
-              : 'Sắp ra mắt'
-            : `${isEn ? 'Start date' : 'Khai giảng'}: ${formatDate(course.startDate, locale)}`}
+          {badgeLabel}
         </span>
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <h3 className="line-clamp-2 font-heading text-lg font-bold leading-snug text-vioba-purple group-hover:text-vioba-purple-dark">
-          <Link href={href}>{loc.title}</Link>
+          <Link href={href}>{cleanTitle}</Link>
         </h3>
 
         {loc.excerpt ? (
           <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-vioba-ink/85">
-            {loc.excerpt}
+            {normalizeViobaBrand(loc.excerpt)}
           </p>
         ) : null}
 
         <div className="mt-4 space-y-1.5 text-xs font-semibold text-vioba-ink/80">
-          {course.instructor ? (
+          {shouldShowInstructor(course.instructor) ? (
             <p className="flex items-center gap-1.5">
               <User className="h-3.5 w-3.5 shrink-0 text-vioba-purple" />
               <span>{course.instructor}</span>
@@ -173,9 +189,9 @@ export function CourseCard({
         <div className="mt-auto pt-5">
           <Link
             href={href}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-vioba-coral px-4 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-coral-dark"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-vioba-purple px-4 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-purple-dark"
           >
-            {isEn ? 'Course details' : 'Xem chi tiết khóa học'}
+            {isEn ? 'View program details' : 'Xem chương trình'}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -184,85 +200,103 @@ export function CourseCard({
   );
 }
 
-const RESOURCE_TYPE_LABELS: Record<ResourceDoc['resourceType'], { vi: string; en: string }> = {
-  report: { vi: 'Báo cáo', en: 'Report' },
-  guide: { vi: 'Hướng dẫn', en: 'Guide' },
-  policy: { vi: 'Chính sách', en: 'Policy' },
-  toolkit: { vi: 'Bộ công cụ', en: 'Toolkit' },
-  publication: { vi: 'Ấn phẩm', en: 'Publication' },
-};
-
 export function ResourceCard({ resource, locale }: { resource: ResourceDoc; locale: Locale }) {
   const isEn = locale === 'en';
   const loc = isEn && resource.en.enabled ? resource.en : resource.vi;
   const slug = isEn ? resource.enSlug || resource.slug : resource.slug;
   const href = isEn ? `/en/library/${slug}` : `/thu-vien/${slug}`;
-  const typeLabel = RESOURCE_TYPE_LABELS[resource.resourceType][locale];
+  const typeLabel = getResourceTypeLabel(resource, locale);
   const cleanExcerpt = sanitizeLegacyResourceHtml(loc.excerpt);
+  const coverImage =
+    isEn && resource.enFeaturedImage?.url
+      ? resource.enFeaturedImage
+      : resource.featuredImage;
+  const author = (isEn && resource.enAuthor) || resource.author;
+  const publishingDate = (isEn && resource.enPublishingDate) || resource.publishingDate;
+  const downloadUrl =
+    (isEn && resource.enExternalDownloadUrl) || resource.externalDownloadUrl;
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e6d9ec] bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={href} className="relative block aspect-[16/10] overflow-hidden bg-vioba-sand">
-        {resource.featuredImage?.url ? (
-          <img
-            src={resource.featuredImage.url}
-            alt={(isEn && resource.featuredImage.altEn) || resource.featuredImage.altVi || loc.title}
-            data-focal-img="true"
-            data-focal-key={extractMediaKey(resource.featuredImage.url)}
-            style={{ objectPosition: getObjectPosition(resource.featuredImage, { x: 50, y: 50 }) }}
-            className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
-            loading="lazy"
-          />
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e6d9ec] bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
+      <Link
+        href={href}
+        className={`relative block aspect-[4/5] overflow-hidden ${
+          coverImage?.url ? 'bg-[#f4f1ec] p-3' : 'bg-[#efeee9]'
+        }`}
+      >
+        {coverImage?.url ? (
+          <>
+            <img
+              src={coverImage.url}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-xl"
+              loading="lazy"
+            />
+            <div className="relative z-10 flex h-full w-full items-center justify-center">
+              <img
+                src={coverImage.url}
+                alt={(isEn && coverImage.altEn) || coverImage.altVi || loc.title}
+                className="max-h-full max-w-full rounded-md object-contain shadow-md ring-1 ring-black/10 transition duration-300 group-hover:scale-[1.02]"
+                loading="lazy"
+              />
+            </div>
+          </>
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-vioba-purple to-[#582875] p-6 text-white">
-            <FileText className="h-10 w-10 text-vioba-sun" />
-            <span className="text-xs font-bold uppercase tracking-wider text-white/80">
-              {resource.format || typeLabel}
-            </span>
+          <div className="flex h-full w-full items-center justify-center">
+            <BookOpen className="h-14 w-14 stroke-[1.4] text-[#bab6ad]" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-vioba-purple px-3 py-1 text-xs font-bold text-white shadow-xs">
-          {typeLabel}
-        </span>
       </Link>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-vioba-muted">
-          {resource.author ? <span>{resource.author}</span> : null}
-          {resource.publishingDate ? <span>• {resource.publishingDate}</span> : null}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-block rounded-full bg-vioba-purple px-2.5 py-0.5 text-[11px] font-bold text-white">
+            {typeLabel}
+          </span>
           {resource.format ? (
-            <span className="rounded bg-vioba-lavender px-1.5 py-0.5 text-vioba-purple">
+            <span className="rounded bg-vioba-lavender px-1.5 py-0.5 text-[11px] font-bold text-vioba-purple">
               {resource.format}
             </span>
           ) : null}
         </div>
 
-        <h3 className="mt-2.5 line-clamp-2 font-heading text-lg font-bold leading-snug text-vioba-ink hover:text-vioba-purple">
+        <h3 className="mt-2.5 line-clamp-2 font-heading text-base font-bold leading-snug text-vioba-ink group-hover:text-vioba-purple sm:text-lg">
           <Link href={href}>{loc.title}</Link>
         </h3>
 
+        {author || publishingDate ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-vioba-muted">
+            {author ? <span className="truncate">{author}</span> : null}
+            {author && publishingDate ? <span>•</span> : null}
+            {publishingDate ? <span>{publishingDate}</span> : null}
+          </div>
+        ) : null}
+
         {cleanExcerpt ? (
-          <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-vioba-muted">
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-vioba-muted">
             {cleanExcerpt}
           </p>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-5">
+        <div className="mt-auto flex items-center gap-2 pt-4">
           <Link
             href={href}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-vioba-purple px-3.5 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-purple-dark"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-vioba-purple px-3 py-2 text-xs font-bold text-white transition hover:bg-vioba-purple-dark sm:text-sm"
           >
             {isEn ? 'Read summary' : 'Xem chi tiết'}
           </Link>
-          {resource.externalDownloadUrl ? (
+          {downloadUrl ? (
             <a
-              href={resource.externalDownloadUrl}
+              href={downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-vioba-purple px-3.5 py-2.5 text-sm font-bold text-vioba-purple transition hover:bg-vioba-lavender/50"
+              aria-label={isEn ? 'Download document' : 'Tải tài liệu'}
+              title={isEn ? 'Download document' : 'Tải tài liệu'}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-vioba-purple px-3 py-2 text-xs font-bold text-vioba-purple transition hover:bg-vioba-lavender/50 sm:text-sm"
             >
               <Download className="h-4 w-4" />
-              {isEn ? 'Download' : 'Tải tài liệu'}
+              <span className="hidden xl:inline">{isEn ? 'Download' : 'Tải'}</span>
             </a>
           ) : null}
         </div>

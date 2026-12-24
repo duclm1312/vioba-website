@@ -26,9 +26,6 @@ export function SiteFooter({
             <p className="mt-4 font-heading text-base font-bold text-vioba-purple">
               {isEn ? 'VIOBA Social Enterprise Co., Ltd.' : 'Công ty TNHH DNXH VIOBA'}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-vioba-muted">
-              {isEn ? settings.taglineEn : settings.taglineVi}
-            </p>
             <div className="mt-5 flex items-center gap-3">
               {settings.socialLinks.facebook ? (
                 <a
@@ -126,7 +123,7 @@ export function SiteFooter({
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[#e5d5c3] pt-6 text-xs text-vioba-muted sm:flex-row">
           <p>© {new Date().getFullYear()} VIOBA Social Enterprise Co., Ltd. All rights reserved.</p>
-          <p>{isEn ? 'For Better Ageing in Vietnam' : 'Vì một Việt Nam già hóa chủ động'}</p>
+          <p>{isEn ? 'Vietnam Organisation for Better Ageing' : 'Vì một Việt Nam già hóa chủ động'}</p>
         </div>
       </div>
     </footer>

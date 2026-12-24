@@ -25,9 +25,9 @@ const DEFAULT_SETTINGS: SiteSettingsDoc = {
   taglineVi: 'Vì một Việt Nam già hóa chủ động',
   taglineEn: 'For Better Ageing in Vietnam',
   contactEmail: 'contact@vioba.org',
-  contactPhones: ['+84 39 913 1292'],
-  addressVi: 'Tầng 4, số 17, ngõ 167 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
-  addressEn: '4th Floor, No. 17, Lane 167 Tay Son, Quang Trung, Dong Da, Hanoi',
+  contactPhones: ['024 3247 4145'],
+  addressVi: 'Tầng 4, Tòa nhà số 17, ngõ 167, phố Tây Sơn, phường Kim Liên, thành phố Hà Nội',
+  addressEn: '4th Floor, Building No. 17, Lane 167, Tay Son Street, Kim Lien Ward, Hanoi',
   socialLinks: {
     facebook: 'https://www.facebook.com/ViobaSocialEnterprise',
   },

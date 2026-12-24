@@ -58,8 +58,15 @@ function buildResourceEmbedItems(
     items.push({ url: cleanUrl, title: itemTitle, format });
   };
 
-  pushItem(resource.embedUrl, title, resource.format);
-  pushItem(resource.externalDownloadUrl, title, resource.format);
+  const embedUrl = (isEn && resource.enEmbedUrl) || resource.embedUrl;
+  const downloadUrl =
+    (isEn && resource.enExternalDownloadUrl) || resource.externalDownloadUrl;
+
+  if (embedUrl) {
+    pushItem(embedUrl, title, resource.format);
+  } else if (downloadUrl) {
+    pushItem(downloadUrl, title, resource.format);
+  }
 
   for (const att of resource.attachments || []) {
     const label = (isEn && att.labelEn) || att.labelVi || title;
@@ -82,6 +89,11 @@ export function ResourceDetailView({
   const loc = isEn && resource.en.enabled ? resource.en : resource.vi;
   const listHref = isEn ? '/en/library' : '/thu-vien';
   const slug = isEn ? resource.enSlug || resource.slug : resource.slug;
+
+  const author = (isEn && resource.enAuthor) || resource.author;
+  const publishingDate = (isEn && resource.enPublishingDate) || resource.publishingDate;
+  const downloadUrl =
+    (isEn && resource.enExternalDownloadUrl) || resource.externalDownloadUrl;
 
   const cleanExcerpt = sanitizeLegacyResourceHtml(loc.excerpt);
   const cleanedHtml = sanitizeLegacyResourceHtml(loc.html);
@@ -120,16 +132,16 @@ export function ResourceDetailView({
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e3d5ea] bg-vioba-sand/65 p-6">
           <div className="space-y-1.5 text-sm">
-            {resource.author ? (
+            {author ? (
               <p className="flex items-center gap-2 font-semibold text-vioba-ink">
                 <User className="h-4 w-4 text-vioba-purple" />
-                <span>{resource.author}</span>
+                <span>{author}</span>
               </p>
             ) : null}
-            {resource.publishingDate ? (
+            {publishingDate ? (
               <p className="flex items-center gap-2 font-semibold text-vioba-muted">
                 <Calendar className="h-4 w-4 text-vioba-purple" />
-                <span>{resource.publishingDate}</span>
+                <span>{publishingDate}</span>
               </p>
             ) : null}
             {resource.format ? (
@@ -140,9 +152,9 @@ export function ResourceDetailView({
             ) : null}
           </div>
 
-          {resource.externalDownloadUrl ? (
+          {downloadUrl ? (
             <a
-              href={resource.externalDownloadUrl}
+              href={downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-vioba-coral px-5 py-3 text-sm font-bold text-white transition hover:bg-vioba-coral-dark"

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { normalizeViobaBrand } from '@/lib/courses';
 import type { Locale } from '@/lib/i18n';
 import { DocumentEmbedViewer } from '@/components/public/DocumentEmbedViewer';
 
@@ -32,12 +33,13 @@ export function BlockRenderer({
 }) {
   if (!html || !html.trim()) return null;
 
-  const matches = Array.from(html.matchAll(EMBED_BLOCK_RE));
+  const normalizedHtml = normalizeViobaBrand(html);
+  const matches = Array.from(normalizedHtml.matchAll(EMBED_BLOCK_RE));
   if (matches.length === 0) {
     return (
       <div
         className={`prose-vioba ${className}`.trim()}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: normalizedHtml }}
       />
     );
   }
@@ -47,7 +49,7 @@ export function BlockRenderer({
 
   matches.forEach((match, idx) => {
     const start = match.index ?? 0;
-    const before = html.slice(cursor, start);
+    const before = normalizedHtml.slice(cursor, start);
     if (before.trim()) {
       segments.push(
         <div
@@ -86,7 +88,7 @@ export function BlockRenderer({
     cursor = start + match[0].length;
   });
 
-  const tail = html.slice(cursor);
+  const tail = normalizedHtml.slice(cursor);
   if (tail.trim()) {
     segments.push(
       <div

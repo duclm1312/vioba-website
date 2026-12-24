@@ -125,8 +125,8 @@ export function ContactForm({
         <p className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-vioba-purple">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-vioba-leaf" />
           {isEn
-            ? `Your email draft is ready for ${contactEmail}. You can also call +84 39 913 1292 directly.`
-            : `Ứng dụng email đã được mở tới ${contactEmail}. Bạn cũng có thể gọi trực tiếp +84 39 913 1292.`}
+            ? `Your email draft is ready for ${contactEmail}. You can also call 024 3247 4145 directly.`
+            : `Ứng dụng email đã được mở tới ${contactEmail}. Bạn cũng có thể gọi trực tiếp 024 3247 4145.`}
         </p>
       ) : null}
     </form>

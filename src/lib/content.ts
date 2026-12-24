@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ON_DEMAND_CURRICULUM_COURSES } from '@/lib/courses';
 import type {
   CategoryDoc,
   CourseDoc,
@@ -19,9 +20,9 @@ const FALLBACK_SETTINGS: SiteSettingsDoc = {
   taglineVi: 'Vì một Việt Nam già hóa chủ động',
   taglineEn: 'For Better Ageing in Vietnam',
   contactEmail: 'contact@vioba.org',
-  contactPhones: ['+84 39 913 1292'],
-  addressVi: 'Tầng 4, số 17, ngõ 167 Tây Sơn, Quang Trung, Đống Đa, Hà Nội',
-  addressEn: '4th Floor, No. 17, Lane 167 Tay Son, Quang Trung, Dong Da, Hanoi',
+  contactPhones: ['024 3247 4145'],
+  addressVi: 'Tầng 4, Tòa nhà số 17, ngõ 167, phố Tây Sơn, phường Kim Liên, thành phố Hà Nội',
+  addressEn: '4th Floor, Building No. 17, Lane 167, Tay Son Street, Kim Lien Ward, Hanoi',
   socialLinks: {
     facebook: 'https://www.facebook.com/ViobaSocialEnterprise',
   },
@@ -67,7 +68,10 @@ export function getPostBySlug(slug: string, lang: 'vi' | 'en' = 'vi'): PostDoc |
 }
 
 export function getPublishedCourses(): CourseDoc[] {
-  return readCacheFile<CourseDoc[]>('courses.json', []);
+  const cached = readCacheFile<CourseDoc[]>('courses.json', []);
+  const cachedSlugs = new Set(cached.map((course) => course.slug));
+  const curated = ON_DEMAND_CURRICULUM_COURSES.filter((course) => !cachedSlugs.has(course.slug));
+  return [...cached, ...curated];
 }
 
 export function getCourseBySlug(slug: string, lang: 'vi' | 'en' = 'vi'): CourseDoc | undefined {

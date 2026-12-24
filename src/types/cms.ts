@@ -101,14 +101,22 @@ export interface ResourceAttachment {
 
 export interface ResourceDoc extends BaseContentDoc {
   resourceType: 'publication' | 'policy' | 'guide' | 'report' | 'toolkit';
+  typeSlug?: string;
+  typeSlugs?: string[];
+  topicSlugs?: string[];
   categoryId?: string;
   tags: string[];
   author?: string;
+  enAuthor?: string;
   publishingDate?: string;
+  enPublishingDate?: string;
   format?: string;
+  enFeaturedImage?: MediaRef;
   embedUrl?: string;
+  enEmbedUrl?: string;
   embedHeight?: number;
   externalDownloadUrl?: string;
+  enExternalDownloadUrl?: string;
   attachments: ResourceAttachment[];
 }
 
