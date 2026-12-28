@@ -172,3 +172,16 @@ body[data-focal-tuner="on"] img[data-focal-img="true"] {
   outline: 2px dashed #ffcc33;
   outline-offset: -2px;
 }
+
+/* Override BlockNote's bundled Inter font with VIOBA's full Vietnamese-subset fonts */
+.bn-container,
+.bn-editor {
+  --bn-font-family: var(--font-nunito-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-nunito-sans), system-ui, -apple-system, sans-serif !important;
+}
+
+.bn-editor h1,
+.bn-editor h2,
+.bn-editor h3 {
+  font-family: var(--font-roboto-slab), Georgia, serif !important;
+}

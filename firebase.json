@@ -37,7 +37,16 @@
         ]
       },
       {
-        "source": "/admin/**",
+        "source": "/quantri-login",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      },
+      {
+        "source": "/quantri-login/**",
         "headers": [
           {
             "key": "X-Robots-Tag",

@@ -176,6 +176,9 @@ ${xmlRows}
 </urlset>
 `;
 
+  // Note: The masked CMS path (/quantri-login) is intentionally omitted from robots.txt
+  // so scanners cannot discover it there. It is hidden from search engines via
+  // X-Robots-Tag HTTP headers (firebase.json / .htaccess) and meta robots noindex, nofollow.
   const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /admin

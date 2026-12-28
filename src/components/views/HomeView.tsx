@@ -10,7 +10,7 @@ import {
 import { getCourseLifecycle } from '@/lib/courses';
 import type { Locale } from '@/lib/i18n';
 import { extractMediaKey, getObjectPosition } from '@/lib/media';
-import type { MediaRef } from '@/types/cms';
+import type { HeroSlideConfig, MediaRef } from '@/types/cms';
 import { CourseCard, PartnerStrip, PostCard, ResourceCard } from '@/components/public/Cards';
 import { HeroSlider, type HeroSlide } from '@/components/public/HeroSlider';
 
@@ -90,7 +90,36 @@ export function HomeView({ locale }: { locale: Locale }) {
     usedHeroUrls,
   );
 
-  const heroSlides: HeroSlide[] = (
+  const cmsHeroSlidesRaw = homePage?.sections?.heroSlides;
+  const cmsHeroSlides: HeroSlide[] = Array.isArray(cmsHeroSlidesRaw)
+    ? (cmsHeroSlidesRaw as HeroSlideConfig[])
+        .filter((s) => Boolean(s?.image?.url))
+        .map((s) => ({
+          image: s.image.url,
+          focalPoint: s.image.focalPoint,
+          alt: (isEn ? s.image.altEn : s.image.altVi) || s.image.altVi || s.titleVi,
+          eyebrow: (isEn ? s.eyebrowEn : s.eyebrowVi) || undefined,
+          title: (isEn ? s.titleEn : s.titleVi) || s.titleVi,
+          description: (isEn ? s.descriptionEn : s.descriptionVi) || s.descriptionVi,
+          primaryCta: {
+            label:
+              (isEn ? s.primaryCtaLabelEn : s.primaryCtaLabelVi) ||
+              (isEn ? 'Learn more' : 'Tìm hiểu thêm'),
+            href:
+              (isEn ? s.primaryCtaHrefEn : s.primaryCtaHrefVi) ||
+              (isEn ? '/en/about' : '/ve-chung-toi'),
+          },
+          secondaryCta:
+            (isEn ? s.secondaryCtaLabelEn && s.secondaryCtaHrefEn : s.secondaryCtaLabelVi && s.secondaryCtaHrefVi)
+              ? {
+                  label: (isEn ? s.secondaryCtaLabelEn : s.secondaryCtaLabelVi) || '',
+                  href: (isEn ? s.secondaryCtaHrefEn : s.secondaryCtaHrefVi) || '',
+                }
+              : undefined,
+        }))
+    : [];
+
+  const defaultHeroSlides: HeroSlide[] = (
     isEn
       ? [
           {
@@ -179,6 +208,9 @@ export function HomeView({ locale }: { locale: Locale }) {
           },
         ]
   ).filter((slide) => Boolean(slide.image));
+
+  const heroSlides: HeroSlide[] =
+    cmsHeroSlides.length > 0 ? cmsHeroSlides : defaultHeroSlides;
 
   const missionImage =
     aboutImages[0] ||

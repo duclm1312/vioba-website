@@ -36,7 +36,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 <IfModule mod_headers.c>
   SetEnvIfNoCase Host ^mirror\\.vioba\\.org$ IS_MIRROR=1
   Header set X-Robots-Tag "noindex, nofollow" env=IS_MIRROR
-  Header set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/admin#"
+  Header set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/quantri-login(?:/|$)#"
 </IfModule>
 
 # Custom static 404

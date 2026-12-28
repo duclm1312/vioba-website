@@ -22,7 +22,7 @@ service cloud.firestore {
     // categories, media, settings, system) are private to verified admins.
     // The public site is 100% static and reads via Admin SDK at build time.
     match /{collection}/{docId} {
-      allow read, write: if isAdmin();
+      allow read, write: if collection != 'admins' && isAdmin();
     }
   }
 }

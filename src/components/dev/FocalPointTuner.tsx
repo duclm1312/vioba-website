@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Check, Copy, Crosshair, RotateCcw, X } from 'lucide-react';
+import { ADMIN_BASE_PATH } from '@/lib/admin-routes';
 import { extractMediaKey } from '@/lib/media';
 import type { FocalPoint } from '@/types/cms';
 
@@ -263,6 +264,10 @@ export function FocalPointTuner() {
 
   const overrideEntries = Object.entries(overrides);
   const savedCount = overrideEntries.length;
+
+  if (pathname?.startsWith(ADMIN_BASE_PATH)) {
+    return null;
+  }
 
   return (
     <>
