@@ -105,3 +105,21 @@
 - **Deploy Speed Optimization (Option 1)**:
   - First end-to-end deploy succeeded in `9m38s` (most of the time spent uploading ~592 files / 31 MB from GitHub US runner to NhanHoa VN over FTPS).
   - Decoupled into two workflows to save GitHub Actions minutes: `deploy.yml` (~1.5 min: Firebase Hosting + `.next/cache` + `--backups-only` ~155 KB Firestore snapshot to `/backups/`) and `sync-mirror.yml` (weekly Monday 03:00 AM GMT+7 + manual run: deterministic `generateBuildId` + SHA-256 manifest diff FTPS sync via `scripts/sync-nhanhoa.ts` to `vn.vioba.org`).
+
+## Phase 5 Implementation & Cutover Handoff (2026-12-30)
+- **Completed**:
+  - **5.1 ✅**: Deployed 5 2nd Gen Cloud Functions (`asia-southeast1`: `triggerPublish`, `listAdminUsers`, `inviteAdminUser`, `updateAdminRole`, `removeAdminUser`), Secret Manager `GITHUB_DEPLOY_TOKEN`, 4-role RBAC `firestore.rules` & `storage.rules`, and 1-day Artifact Registry cleanup.
+  - **5.2 ✅**: Built live Publish modal/bar in `/quantri-login`, 4-role UI enforcement, and owner-only `/quantri-login/users` page (verified loading all 3 `owner` accounts: `duclm@vioba.org`, `duclm92@gmail.com`, `contact@vioba.org`).
+  - **5.3 ✅**: Verified first end-to-end deploy to `https://vioba-org.web.app` and `https://vn.vioba.org` (AutoSSL green!). Split into Option 1 workflows (`deploy.yml` verified at **`2m3s`** from `/quantri-login` + weekly `sync-mirror.yml`).
+  - **Rollback & DNS Audit ✅**: Verified `vioba.org` DNSSEC is **OFF** (`delegationSigned: false` via PIR RDAP & no DS/DNSKEY on `8.8.8.8`), retrieved all 13 exact untruncated DNS records, and saved `docs/rollback-to-wordpress.md`.
+  - **5.4 / 5.5 Part A (In Progress — Paused Here)**:
+    - Downloaded pre-freeze `wp-config.php` & `.htaccess` backups to office PC (originals in `public_html/` untouched).
+    - Added `legacy` `A` record (`103.28.36.200`) on NhanHoa DNS + created `legacy.vioba.org` cPanel subdomain pointing to `public_html` (unfrozen until cutover completes).
+    - Added `vioba.org` & `www.vioba.org` to Firebase Auth Authorized Domains.
+    - Added **`vioba.org`** and **`www.vioba.org`** (redirect → `vioba.org`) in Firebase Hosting Custom Domains (**Advanced** mode) and added `TXT` / `_acme-challenge` records in NhanHoa DNS Portal — **waiting on Firebase SSL verification to turn green**.
+- **Exact Next Steps When Resuming at Home**:
+  1. Run `git pull` on home PC.
+  2. Open **Firebase Console → Hosting → Custom domains**, click **Verify** on `vioba.org` and `www.vioba.org` until Step 1 (TXT + pre-minted SSL) turns green.
+  3. **Live DNS Cutover (Step 5.5)**: In NhanHoa DNS Portal, change `@` (`A`) from `103.28.36.200` → **`199.36.158.100`** (TTL `5m`; `www` CNAME follows automatically; leave all Microsoft 365, `vn`, and `legacy` records untouched). Verify `https://vioba.org`, `https://www.vioba.org`, and Google Sign-In on `https://vioba.org/quantri-login`.
+  4. **Freeze Old WordPress (Step 5.4 Part C — AFTER `vioba.org` is live on Firebase)**: Pin `WP_HOME` / `WP_SITEURL` (`https://legacy.vioba.org`) + `DISALLOW_FILE_EDIT` / `DISALLOW_FILE_MODS` in `public_html/wp-config.php`, add `X-Robots-Tag: noindex, nofollow` in `public_html/.htaccess`, enable cPanel Directory Privacy (Basic Auth) on `public_html`, and ensure AutoSSL is green on `legacy.vioba.org`.
+  5. **Optional Post-Launch**: Step 5.6 (move DNS to Cloudflare Free on `contact.vioba@gmail.com` — clear NS3 & NS4, keep Firebase `@`/`www` on `DNS Only` Grey Cloud) and Step 5.8 (enable Microsoft 365 DKIM `selector1`/`selector2._domainkey`).
