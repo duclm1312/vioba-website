@@ -123,3 +123,22 @@
   3. **Live DNS Cutover (Step 5.5)**: In NhanHoa DNS Portal, change `@` (`A`) from `103.28.36.200` → **`199.36.158.100`** (TTL `5m`; `www` CNAME follows automatically; leave all Microsoft 365, `vn`, and `legacy` records untouched). Verify `https://vioba.org`, `https://www.vioba.org`, and Google Sign-In on `https://vioba.org/quantri-login`.
   4. **Freeze Old WordPress (Step 5.4 Part C — AFTER `vioba.org` is live on Firebase)**: Pin `WP_HOME` / `WP_SITEURL` (`https://legacy.vioba.org`) + `DISALLOW_FILE_EDIT` / `DISALLOW_FILE_MODS` in `public_html/wp-config.php`, add `X-Robots-Tag: noindex, nofollow` in `public_html/.htaccess`, enable cPanel Directory Privacy (Basic Auth) on `public_html`, and ensure AutoSSL is green on `legacy.vioba.org`.
   5. **Optional Post-Launch**: Step 5.6 (move DNS to Cloudflare Free on `contact.vioba@gmail.com` — clear NS3 & NS4, keep Firebase `@`/`www` on `DNS Only` Grey Cloud) and Step 5.8 (enable Microsoft 365 DKIM `selector1`/`selector2._domainkey`).
+
+## Phase 5 Launch Complete (2026-12-30 Evening)
+- **Live DNS Cutover (Step 5.5 ✅)**:
+  - Verified Firebase Step 1 (`Prepare domain`) green on `vioba.org`; switched `@` `A` (`103.28.36.200` → `199.36.158.100`, TTL `5m`) and `www` `CNAME` (`vioba.org.` → `vioba-org.web.app.`, TTL `5m`) in NhanHoa DNS while leaving all Microsoft 365, `vn`, and `legacy` records untouched.
+  - Verified live responses:
+    - `https://vioba.org` → `200 OK` (Firebase Hosting, Singapore edge `SIN`, HSTS, HTTP/3)
+    - `https://www.vioba.org` → `301 Moved Permanently` → `https://vioba.org/`
+    - `https://vioba.org/docs/nghi-quyet-80-2026-nq-hdnd` → `301` → `/thu-vien/nghi-quyet-80-2026-nq-hdnd`
+    - `https://vioba.org/robots.txt` → `200 OK`
+    - `https://vioba.org/sitemap.xml` → `200 OK` (`Content-Type: application/xml`)
+    - `https://vioba.org/quantri-login` → `200 OK` + `X-Robots-Tag: noindex, nofollow`
+    - `https://vioba.org/admin` → `404 Not Found`
+    - `https://vn.vioba.org` → `200 OK` + `X-Robots-Tag: noindex, nofollow`
+- **Legacy WordPress Frozen (Step 5.4 ✅)**:
+  - Pinned `WP_HOME` / `WP_SITEURL` (`https://legacy.vioba.org`) + `DISALLOW_FILE_EDIT` / `DISALLOW_FILE_MODS` in `public_html/wp-config.php`.
+  - Added `Header always set X-Robots-Tag "noindex, nofollow"` before line 1 of `public_html/.htaccess`.
+  - Enabled cPanel **Directory Privacy** (HTTP Basic Auth) on `public_html` and confirmed green AutoSSL on `legacy.vioba.org`.
+  - Verified `https://legacy.vioba.org` → `401 Unauthorized` (`WWW-Authenticate: Basic realm="VIOBA Legacy WordPress Archive"`) + `X-Robots-Tag: noindex, nofollow`.
+- **Remaining Optional Post-Launch Steps**: Step 5.6 (Cloudflare Free DNS) and Step 5.8 (Microsoft 365 DKIM).
