@@ -109,7 +109,7 @@ export async function deleteDocById(
 
 export async function createNewContentDoc(
   collectionName: EditableCollectionId,
-  params: { titleVi: string; slug: string },
+  params: { titleVi: string; slug: string; createdBy?: string },
 ): Promise<string> {
   const slug = params.slug.trim();
   const titleVi = params.titleVi.trim();
@@ -130,6 +130,7 @@ export async function createNewContentDoc(
     status: 'draft' as const,
     publishedAt: now,
     updatedAt: now,
+    createdBy: params.createdBy,
     vi: {
       enabled: true,
       title: titleVi,

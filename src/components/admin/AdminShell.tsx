@@ -19,10 +19,18 @@ import {
   Rocket,
   Settings,
   ShieldAlert,
+  Users,
   X,
 } from 'lucide-react';
 import { useAdminAuth } from '@/components/admin/AdminAuthProvider';
 import { subscribeDeployStatus } from '@/lib/admin-firestore';
+import { callTriggerPublish, formatCallableError } from '@/lib/admin-functions';
+import {
+  canEditStructural,
+  canManageUsers,
+  canPublishSite,
+  ROLE_META,
+} from '@/lib/admin-roles';
 import { ADMIN_BASE_PATH, adminPath } from '@/lib/admin-routes';
 import type { DeployStatusDoc } from '@/types/cms';
 
@@ -31,6 +39,8 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
+  structuralOnly?: boolean;
+  ownerOnly?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -38,11 +48,12 @@ const NAV_ITEMS: NavItem[] = [
   { href: adminPath('posts'), label: 'Posts', icon: Newspaper },
   { href: adminPath('courses'), label: 'Courses', icon: GraduationCap },
   { href: adminPath('resources'), label: 'Library', icon: BookOpen },
-  { href: adminPath('pages'), label: 'Pages', icon: FileText },
-  { href: adminPath('partners'), label: 'Partners', icon: Handshake },
-  { href: adminPath('categories'), label: 'Categories', icon: FolderTree },
+  { href: adminPath('pages'), label: 'Pages', icon: FileText, structuralOnly: true },
+  { href: adminPath('partners'), label: 'Partners', icon: Handshake, structuralOnly: true },
+  { href: adminPath('categories'), label: 'Categories', icon: FolderTree, structuralOnly: true },
   { href: adminPath('media'), label: 'Media Library', icon: ImageIcon },
-  { href: adminPath('settings'), label: 'Site Settings', icon: Settings },
+  { href: adminPath('settings'), label: 'Site Settings', icon: Settings, structuralOnly: true },
+  { href: adminPath('users'), label: 'Users', icon: Users, ownerOnly: true },
 ];
 
 function getSectionTitle(pathname: string | null): string {
@@ -397,6 +408,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { user, adminProfile, loading, signOutUser } = useAdminAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [deployStatus, setDeployStatus] = useState<DeployStatusDoc | null>(null);
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishSuccess, setPublishSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -444,6 +459,43 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const sectionTitle = getSectionTitle(pathname);
   const deployBadge = getDeployBadge(deployStatus);
+  const role = adminProfile.role;
+  const roleMeta = ROLE_META[role];
+  const allowPublish = canPublishSite(role);
+  const allowStructural = canEditStructural(role);
+  const allowUsers = canManageUsers(role);
+  const isDeployInProgress =
+    deployStatus?.status === 'queued' || deployStatus?.status === 'building';
+
+  const visibleNavItems = NAV_ITEMS.filter((item) => {
+    if (item.ownerOnly && !allowUsers) return false;
+    if (item.structuralOnly && !allowStructural) return false;
+    return true;
+  });
+
+  const handleOpenPublishModal = () => {
+    setPublishError(null);
+    setPublishSuccess(null);
+    setPublishModalOpen(true);
+  };
+
+  const handleTriggerPublish = async (force = false) => {
+    setPublishing(true);
+    setPublishError(null);
+    setPublishSuccess(null);
+    try {
+      const result = await callTriggerPublish(force ? { force: true } : undefined);
+      setPublishSuccess(
+        `Publish build queued by ${result.triggeredBy}. Deployment usually finishes in 2–3 minutes.`,
+      );
+    } catch (err) {
+      setPublishError(
+        formatCallableError(err, 'Failed to trigger live site publish.'),
+      );
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -474,7 +526,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.exact
             ? pathname === item.href
@@ -499,10 +551,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <div className="border-t border-[#e8dced] p-3">
         <div className="rounded-xl bg-[#faf8fc] px-3 py-2.5">
-          <p className="truncate text-xs font-bold text-vioba-ink">
-            {adminProfile.name}
-          </p>
-          <p className="truncate text-[11px] text-vioba-muted">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-bold text-vioba-ink">
+              {adminProfile.name}
+            </p>
+            <span
+              className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${roleMeta.badgeClass}`}
+            >
+              {roleMeta.label}
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-[11px] text-vioba-muted">
             {adminProfile.email || user.email}
           </p>
         </div>
@@ -558,28 +617,56 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex ${deployBadge.className}`}
-              title={
-                deployStatus?.triggeredAt
-                  ? `Last deploy: ${deployStatus.triggeredAt}`
-                  : 'No automated deploys recorded yet'
-              }
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              {deployBadge.label}
-            </span>
+            {deployStatus?.runUrl ? (
+              <a
+                href={deployStatus.runUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition hover:opacity-85 sm:inline-flex ${deployBadge.className}`}
+                title={
+                  deployStatus.triggeredAt
+                    ? `Last deploy: ${deployStatus.triggeredAt} — click to open GitHub Actions`
+                    : 'Open GitHub Actions workflow'
+                }
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full bg-current ${isDeployInProgress ? 'animate-pulse' : ''}`}
+                />
+                {deployBadge.label}
+              </a>
+            ) : (
+              <span
+                className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex ${deployBadge.className}`}
+                title="No automated deploys recorded yet"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {deployBadge.label}
+              </span>
+            )}
 
-            <button
-              type="button"
-              disabled
-              title="Available after Phase 5 Cloud Function setup"
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl bg-vioba-coral/50 px-3 py-2 text-xs font-bold text-white opacity-80"
-            >
-              <Rocket className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Publish to Live Site</span>
-              <span className="md:hidden">Publish</span>
-            </button>
+            {allowPublish ? (
+              <button
+                type="button"
+                onClick={handleOpenPublishModal}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white transition ${
+                  isDeployInProgress
+                    ? 'bg-sky-600 hover:bg-sky-700'
+                    : 'bg-vioba-coral hover:bg-vioba-coral-dark'
+                }`}
+              >
+                {isDeployInProgress ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Rocket className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden md:inline">
+                  {isDeployInProgress ? 'Publishing...' : 'Publish to Live Site'}
+                </span>
+                <span className="md:hidden">
+                  {isDeployInProgress ? 'Live...' : 'Publish'}
+                </span>
+              </button>
+            ) : null}
 
             <a
               href="https://vioba.org"
@@ -607,6 +694,138 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* Publish to Live Site Modal */}
+      {publishModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg rounded-2xl border border-[#e3d5ea] bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vioba-coral/15 text-vioba-coral">
+                  <Rocket className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-lg font-bold text-vioba-ink">
+                    Publish to Live Site
+                  </h3>
+                  <p className="text-xs text-vioba-muted">
+                    Rebuild static HTML from published Firestore content
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPublishModalOpen(false)}
+                aria-label="Close publish modal"
+                className="rounded-lg p-1 text-vioba-muted hover:bg-vioba-lavender/50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#e8dced] bg-[#faf8fc] p-4 text-xs text-vioba-ink/85">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold uppercase tracking-wide text-vioba-muted">
+                  Current Status
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${deployBadge.className}`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full bg-current ${isDeployInProgress ? 'animate-pulse' : ''}`}
+                  />
+                  {deployBadge.label}
+                </span>
+              </div>
+              {deployStatus?.triggeredBy ? (
+                <p className="mt-2">
+                  <span className="font-semibold">Last triggered by:</span>{' '}
+                  {deployStatus.triggeredBy}
+                </p>
+              ) : null}
+              {deployStatus?.triggeredAt ? (
+                <p className="mt-1">
+                  <span className="font-semibold">Time:</span>{' '}
+                  {new Date(deployStatus.triggeredAt).toLocaleString('en-GB')}
+                </p>
+              ) : null}
+              {deployStatus?.errorMessage ? (
+                <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">
+                  {deployStatus.errorMessage}
+                </p>
+              ) : null}
+              {deployStatus?.runUrl ? (
+                <a
+                  href={deployStatus.runUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2.5 inline-flex items-center gap-1 font-bold text-vioba-purple hover:underline"
+                >
+                  View GitHub Actions log
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : null}
+            </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-vioba-muted">
+              Publishing starts GitHub Actions to fetch all{' '}
+              <strong className="text-vioba-ink">published</strong> content from Firestore,
+              build the static site with Pagefind search &amp; SEO redirects, deploy to{' '}
+              <strong className="text-vioba-ink">vioba.org</strong> (Firebase Hosting), and
+              sync <strong className="text-vioba-ink">vn.vioba.org</strong> (NhanHoa standby
+              &amp; backup). Usually takes 2–3 minutes.
+            </p>
+
+            {publishError ? (
+              <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                {publishError}
+              </div>
+            ) : null}
+
+            {publishSuccess ? (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">
+                {publishSuccess}
+              </div>
+            ) : null}
+
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPublishModalOpen(false)}
+                className="rounded-xl border border-[#d8c8e2] bg-white px-4 py-2 text-xs font-bold text-vioba-ink hover:bg-[#faf8fc]"
+              >
+                Close
+              </button>
+
+              {isDeployInProgress ? (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => void handleTriggerPublish(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-60"
+                >
+                  {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                  Force re-trigger
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={publishing || isDeployInProgress}
+                onClick={() => void handleTriggerPublish(false)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-vioba-coral px-4 py-2 text-xs font-bold text-white transition hover:bg-vioba-coral-dark disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {publishing || isDeployInProgress ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Rocket className="h-3.5 w-3.5" />
+                )}
+                {isDeployInProgress ? 'Build in Progress' : 'Publish Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

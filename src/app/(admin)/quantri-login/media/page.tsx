@@ -26,6 +26,7 @@ import {
 import { useAdminAuth } from '@/components/admin/AdminAuthProvider';
 import { FocalPointPicker } from '@/components/admin/FocalPointPicker';
 import { listCollectionDocs, saveDoc } from '@/lib/admin-firestore';
+import { canEditMediaMetaOrDelete } from '@/lib/admin-roles';
 import { getFocalPoint, getObjectPosition } from '@/lib/media';
 import { deleteMediaAsset, uploadMediaAsset } from '@/lib/media-upload';
 import type { FocalPoint, MediaDoc } from '@/types/cms';
@@ -49,6 +50,7 @@ function formatBytes(bytes: number | undefined): string {
 
 export default function AdminMediaPage() {
   const { user, adminProfile } = useAdminAuth();
+  const canModifyMedia = canEditMediaMetaOrDelete(adminProfile?.role || 'contributor');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [items, setItems] = useState<MediaDoc[]>([]);
@@ -196,6 +198,7 @@ export default function AdminMediaPage() {
   };
 
   const openEditModal = (item: MediaDoc) => {
+    if (!canModifyMedia) return;
     setEditTarget(item);
     setEditAltVi(item.altVi || '');
     setEditAltEn(item.altEn || '');
@@ -290,6 +293,13 @@ export default function AdminMediaPage() {
           <strong>10 MB</strong>. For large reports and publications, keep uploading to{' '}
           <strong>Box.com</strong> and paste the share link in the Library editor so files stay
           fast on mobile and keep Storage egress near zero.
+          {!canModifyMedia ? (
+            <>
+              {' '}
+              <strong>Contributor access:</strong> you can upload images for your drafts and copy
+              URLs; Editors, Admins, and Owners manage metadata and deletions.
+            </>
+          ) : null}
         </p>
       </div>
 
@@ -524,9 +534,15 @@ export default function AdminMediaPage() {
                     </button>
                     <button
                       type="button"
+                      disabled={!canModifyMedia}
                       onClick={() => openEditModal(item)}
                       aria-label={`Edit ${item.filename}`}
-                      className="inline-flex items-center justify-center rounded-lg border border-[#d8c8e2] bg-white px-2.5 py-1.5 text-xs font-bold text-vioba-ink transition hover:border-vioba-purple hover:text-vioba-purple"
+                      title={
+                        canModifyMedia
+                          ? `Edit ${item.filename}`
+                          : 'Only Editors, Admins, and Owners can edit or delete media'
+                      }
+                      className="inline-flex items-center justify-center rounded-lg border border-[#d8c8e2] bg-white px-2.5 py-1.5 text-xs font-bold text-vioba-ink transition hover:border-vioba-purple hover:text-vioba-purple disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>

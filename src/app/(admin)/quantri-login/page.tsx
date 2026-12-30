@@ -15,11 +15,18 @@ import {
   Rocket,
   Settings,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthProvider';
 import {
   listCollectionDocs,
   subscribeDeployStatus,
   type EditableCollectionId,
 } from '@/lib/admin-firestore';
+import { callTriggerPublish, formatCallableError } from '@/lib/admin-functions';
+import {
+  canEditContentDoc,
+  canEditStructural,
+  canPublishSite,
+} from '@/lib/admin-roles';
 import { adminPath } from '@/lib/admin-routes';
 import { CONTENT_COLLECTIONS } from '@/lib/collections';
 import type {
@@ -44,6 +51,7 @@ interface RecentItem {
   title: string;
   slug: string;
   status: PublishStatus;
+  createdBy?: string;
   updatedAt: string;
 }
 
@@ -80,8 +88,16 @@ function statusBadgeClass(status: PublishStatus): string {
 }
 
 export default function AdminDashboardPage() {
+  const { user, adminProfile } = useAdminAuth();
+  const role = adminProfile?.role || 'contributor';
+  const allowStructural = canEditStructural(role);
+  const allowPublish = canPublishSite(role);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishNotice, setPublishNotice] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [counts, setCounts] = useState<{
     posts: CountSummary;
     courses: CountSummary;
@@ -140,6 +156,7 @@ export default function AdminDashboardPage() {
             title: d.vi?.title || d.en?.title || d.slug,
             slug: d.slug,
             status: d.status,
+            createdBy: d.createdBy,
             updatedAt: d.updatedAt || d.publishedAt || '',
           })),
           ...courses.map((d) => ({
@@ -149,6 +166,7 @@ export default function AdminDashboardPage() {
             title: d.vi?.title || d.en?.title || d.slug,
             slug: d.slug,
             status: d.status,
+            createdBy: d.createdBy,
             updatedAt: d.updatedAt || d.publishedAt || '',
           })),
           ...resources.map((d) => ({
@@ -158,17 +176,21 @@ export default function AdminDashboardPage() {
             title: d.vi?.title || d.en?.title || d.slug,
             slug: d.slug,
             status: d.status,
+            createdBy: d.createdBy,
             updatedAt: d.updatedAt || d.publishedAt || '',
           })),
-          ...pages.map((d) => ({
-            id: d.id,
-            collection: 'pages' as const,
-            collectionLabel: CONTENT_COLLECTIONS.pages.singularEn,
-            title: d.vi?.title || d.en?.title || d.slug,
-            slug: d.slug,
-            status: d.status,
-            updatedAt: d.updatedAt || d.publishedAt || '',
-          })),
+          ...(allowStructural
+            ? pages.map((d) => ({
+                id: d.id,
+                collection: 'pages' as const,
+                collectionLabel: CONTENT_COLLECTIONS.pages.singularEn,
+                title: d.vi?.title || d.en?.title || d.slug,
+                slug: d.slug,
+                status: d.status,
+                createdBy: d.createdBy,
+                updatedAt: d.updatedAt || d.publishedAt || '',
+              }))
+            : []),
         ];
 
         merged.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -196,7 +218,24 @@ export default function AdminDashboardPage() {
       active = false;
       unsub();
     };
-  }, []);
+  }, [allowStructural]);
+
+  const isDeployInProgress =
+    deployStatus?.status === 'queued' || deployStatus?.status === 'building';
+
+  const handlePublish = async () => {
+    setPublishing(true);
+    setPublishError(null);
+    setPublishNotice(null);
+    try {
+      const result = await callTriggerPublish();
+      setPublishNotice(`Queued by ${result.triggeredBy}.`);
+    } catch (err) {
+      setPublishError(formatCallableError(err, 'Unable to trigger publish.'));
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -214,6 +253,7 @@ export default function AdminDashboardPage() {
       icon: Newspaper,
       total: counts.posts.total,
       detail: `${counts.posts.published} published, ${counts.posts.draft} draft`,
+      structuralOnly: false,
     },
     {
       href: adminPath('courses'),
@@ -221,6 +261,7 @@ export default function AdminDashboardPage() {
       icon: GraduationCap,
       total: counts.courses.total,
       detail: `${counts.courses.published} published, ${counts.courses.draft} draft`,
+      structuralOnly: false,
     },
     {
       href: adminPath('resources'),
@@ -228,6 +269,7 @@ export default function AdminDashboardPage() {
       icon: BookOpen,
       total: counts.resources.total,
       detail: `${counts.resources.published} published, ${counts.resources.draft} draft`,
+      structuralOnly: false,
     },
     {
       href: adminPath('pages'),
@@ -235,6 +277,7 @@ export default function AdminDashboardPage() {
       icon: FileText,
       total: counts.pages.total,
       detail: `${counts.pages.published} published, ${counts.pages.draft} draft`,
+      structuralOnly: true,
     },
     {
       href: adminPath('partners'),
@@ -242,6 +285,7 @@ export default function AdminDashboardPage() {
       icon: Handshake,
       total: counts.partners.total,
       detail: `${counts.partners.published} active`,
+      structuralOnly: true,
     },
     {
       href: adminPath('categories'),
@@ -249,6 +293,7 @@ export default function AdminDashboardPage() {
       icon: FolderTree,
       total: counts.categories,
       detail: 'Across posts, courses, library',
+      structuralOnly: true,
     },
     {
       href: adminPath('media'),
@@ -256,8 +301,9 @@ export default function AdminDashboardPage() {
       icon: ImageIcon,
       total: counts.media,
       detail: 'WebP assets in Cloud Storage',
+      structuralOnly: false,
     },
-  ];
+  ].filter((card) => !card.structuralOnly || allowStructural);
 
   return (
     <div className="space-y-6">
@@ -291,13 +337,15 @@ export default function AdminDashboardPage() {
             >
               Manage Library
             </Link>
-            <Link
-              href={adminPath('settings')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d8c8e2] bg-white px-4 py-2 text-xs font-bold text-vioba-ink transition hover:bg-vioba-sand/60"
-            >
-              <Settings className="h-3.5 w-3.5" />
-              Site Settings
-            </Link>
+            {allowStructural ? (
+              <Link
+                href={adminPath('settings')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#d8c8e2] bg-white px-4 py-2 text-xs font-bold text-vioba-ink transition hover:bg-vioba-sand/60"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                Site Settings
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
@@ -337,7 +385,11 @@ export default function AdminDashboardPage() {
               Publish Pipeline
             </span>
             <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white text-vioba-coral">
-              <Rocket className="h-4 w-4" />
+              {isDeployInProgress ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Rocket className="h-4 w-4" />
+              )}
             </div>
           </div>
           <p className="mt-3 font-heading text-2xl font-bold capitalize text-vioba-ink">
@@ -345,19 +397,53 @@ export default function AdminDashboardPage() {
           </p>
           <p className="mt-1 text-xs text-vioba-muted">
             {deployStatus?.triggeredAt
-              ? `Last run: ${formatDate(deployStatus.triggeredAt)}`
-              : 'One-click publish activates in Phase 5.'}
+              ? `Last run: ${formatDate(deployStatus.triggeredAt)}${deployStatus.triggeredBy ? ` (${deployStatus.triggeredBy})` : ''}`
+              : allowPublish
+                ? 'Ready to deploy vioba.org & vn.vioba.org.'
+                : 'Drafts are published by Editors or Admins.'}
           </p>
-          {deployStatus?.runUrl ? (
-            <a
-              href={deployStatus.runUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-block text-xs font-bold text-vioba-purple hover:underline"
-            >
-              View build log
-            </a>
+          {deployStatus?.errorMessage ? (
+            <p className="mt-1.5 line-clamp-2 text-[11px] font-semibold text-rose-700">
+              {deployStatus.errorMessage}
+            </p>
           ) : null}
+          {publishError ? (
+            <p className="mt-1.5 text-[11px] font-semibold text-rose-700">
+              {publishError}
+            </p>
+          ) : null}
+          {publishNotice ? (
+            <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
+              {publishNotice}
+            </p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {allowPublish ? (
+              <button
+                type="button"
+                disabled={publishing || isDeployInProgress}
+                onClick={() => void handlePublish()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-vioba-coral px-3 py-1.5 text-xs font-bold text-white transition hover:bg-vioba-coral-dark disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {publishing || isDeployInProgress ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Rocket className="h-3 w-3" />
+                )}
+                {isDeployInProgress ? 'Building...' : 'Publish to Live Site'}
+              </button>
+            ) : null}
+            {deployStatus?.runUrl ? (
+              <a
+                href={deployStatus.runUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-bold text-vioba-purple hover:underline"
+              >
+                View build log
+              </a>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -422,12 +508,21 @@ export default function AdminDashboardPage() {
                       {formatDate(item.updatedAt)}
                     </td>
                     <td className="px-6 py-3.5 text-right">
-                      <Link
-                        href={`${adminPath('editor')}?collection=${encodeURIComponent(item.collection)}&id=${encodeURIComponent(item.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#d8c8e2] bg-white px-3 py-1.5 text-xs font-bold text-vioba-purple transition hover:bg-vioba-purple hover:text-white"
-                      >
-                        Edit
-                      </Link>
+                      {(() => {
+                        const editable = canEditContentDoc(role, user?.uid, item.collection, item);
+                        return (
+                          <Link
+                            href={`${adminPath('editor')}?collection=${encodeURIComponent(item.collection)}&id=${encodeURIComponent(item.id)}`}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                              editable
+                                ? 'border-[#d8c8e2] bg-white text-vioba-purple hover:bg-vioba-purple hover:text-white'
+                                : 'border-[#e8dced] bg-[#faf8fc] text-vioba-muted hover:text-vioba-ink'
+                            }`}
+                          >
+                            {editable ? (role === 'contributor' ? 'Edit draft' : 'Edit') : 'View'}
+                          </Link>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}

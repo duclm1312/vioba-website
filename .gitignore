@@ -26,6 +26,9 @@ migration/*.sql
 firebase-debug.log
 firestore-debug.log
 
+# Firebase Functions
+functions/lib/
+
 # OS & Editor
 .DS_Store
 Thumbs.db

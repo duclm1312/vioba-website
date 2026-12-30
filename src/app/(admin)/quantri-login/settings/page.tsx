@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import {
   ArrowDown,
   ArrowUp,
@@ -9,10 +10,14 @@ import {
   Loader2,
   Plus,
   Save,
+  ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthProvider';
 import { MediaPickerModal } from '@/components/admin/MediaPickerModal';
 import { getSiteSettingsDoc, saveSiteSettingsDoc } from '@/lib/admin-firestore';
+import { canEditStructural } from '@/lib/admin-roles';
+import { ADMIN_BASE_PATH } from '@/lib/admin-routes';
 import type { SiteSettingsDoc } from '@/types/cms';
 
 const DEFAULT_SETTINGS: SiteSettingsDoc = {
@@ -40,6 +45,8 @@ function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
 }
 
 export default function AdminSettingsPage() {
+  const { adminProfile } = useAdminAuth();
+  const allowStructural = canEditStructural(adminProfile?.role || 'contributor');
   const [settings, setSettings] = useState<SiteSettingsDoc>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,6 +127,28 @@ export default function AdminSettingsPage() {
       setSaving(false);
     }
   };
+
+  if (!allowStructural) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-[#e3d5ea] bg-white p-8 text-center shadow-2xs">
+        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <ShieldAlert className="h-6 w-6" />
+        </div>
+        <h2 className="mt-4 font-heading text-xl font-bold text-vioba-ink">
+          Admin access required
+        </h2>
+        <p className="mt-2 text-sm text-vioba-muted">
+          Only <strong>Owners</strong> and <strong>Admins</strong> can manage Site Settings.
+        </p>
+        <Link
+          href={ADMIN_BASE_PATH}
+          className="mt-5 inline-flex items-center rounded-xl bg-vioba-purple px-4 py-2 text-xs font-bold text-white hover:bg-vioba-purple-dark"
+        >
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

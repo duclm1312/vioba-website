@@ -6,23 +6,80 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return isSignedIn() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    function adminPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
     }
 
-    // Admin allowlist: readable by the signed-in user (own doc) or any admin.
-    // Managed strictly via Firebase Console or Admin SDK.
+    function isCmsUser() {
+      return isSignedIn() && exists(adminPath());
+    }
+
+    function userRole() {
+      return get(adminPath()).data.get('role', 'admin');
+    }
+
+    function isOwner() {
+      return isCmsUser() && userRole() == 'owner';
+    }
+
+    function isOwnerOrAdmin() {
+      return isCmsUser() && userRole() in ['owner', 'admin'];
+    }
+
+    function isEditorOrAbove() {
+      return isCmsUser() && userRole() in ['owner', 'admin', 'editor'];
+    }
+
+    function isContributor() {
+      return isCmsUser() && userRole() == 'contributor';
+    }
+
+    // Admin allowlist: users can read their own profile; only owners can read all.
+    // All writes happen strictly via Cloud Functions / Admin SDK.
     match /admins/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if isSignedIn() && (request.auth.uid == uid || isOwner());
       allow write: if false;
     }
 
-    // All CMS collections (posts, courses, resources, pages, partners,
-    // categories, media, settings, system) are private to verified admins.
-    // The public site is 100% static and reads via Admin SDK at build time.
+    // System status (e.g. system/deploy): readable by CMS users, written only by Cloud Functions / CI.
+    match /system/{docId} {
+      allow read: if isCmsUser();
+      allow write: if false;
+    }
+
+    // Editable content collections (posts, courses, resources).
+    // - owner/admin/editor: full create, edit, delete, publish.
+    // - contributor: create/edit own drafts only; cannot publish or delete.
     match /{collection}/{docId} {
-      allow read, write: if collection != 'admins' && isAdmin();
+      allow read: if collection in ['posts', 'courses', 'resources'] && isCmsUser();
+      allow create: if collection in ['posts', 'courses', 'resources'] && (
+        isEditorOrAbove() ||
+        (isContributor() &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.status == 'draft')
+      );
+      allow update: if collection in ['posts', 'courses', 'resources'] && (
+        isEditorOrAbove() ||
+        (isContributor() &&
+          resource.data.createdBy == request.auth.uid &&
+          resource.data.status == 'draft' &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.status == 'draft')
+      );
+      allow delete: if collection in ['posts', 'courses', 'resources'] && isEditorOrAbove();
+    }
+
+    // Media metadata: all CMS users can read & upload; editor+ can edit/delete.
+    match /media/{docId} {
+      allow read: if isCmsUser();
+      allow create: if isCmsUser();
+      allow update, delete: if isEditorOrAbove();
+    }
+
+    // Structural collections & site settings: readable by CMS users, editable by owner/admin only.
+    match /{collection}/{docId} {
+      allow read: if collection in ['pages', 'partners', 'categories', 'settings'] && isCmsUser();
+      allow write: if collection in ['pages', 'partners', 'categories', 'settings'] && isOwnerOrAdmin();
     }
   }
 }

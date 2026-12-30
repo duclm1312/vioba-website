@@ -65,6 +65,8 @@ export interface BaseContentDoc {
   vi: LocalizedRichContent;
   en: LocalizedRichContent;
   legacyWpUrl?: string;
+  /** Firebase Auth UID of the user who created the document (used for contributor RBAC). */
+  createdBy?: string;
 }
 
 // Collection: `posts` (Articles, News & Events)
@@ -199,11 +201,15 @@ export interface DeployStatusDoc {
 }
 
 // Collection: `admins/{uid}`
+export type AdminRole = 'owner' | 'admin' | 'editor' | 'contributor';
+
 export interface AdminUserDoc {
   uid: string;
   email: string;
   name: string;
-  role: 'owner' | 'admin' | 'editor';
+  role: AdminRole;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ContentCacheManifest {

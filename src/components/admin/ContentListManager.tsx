@@ -11,9 +11,11 @@ import {
   Pencil,
   Plus,
   Search,
+  ShieldAlert,
   Trash2,
   X,
 } from 'lucide-react';
+import { useAdminAuth } from '@/components/admin/AdminAuthProvider';
 import {
   createNewContentDoc,
   deleteDocById,
@@ -21,7 +23,14 @@ import {
   saveDoc,
   type EditableCollectionId,
 } from '@/lib/admin-firestore';
-import { adminPath } from '@/lib/admin-routes';
+import {
+  canChangePublishStatus,
+  canCreateContent,
+  canDeleteContentDoc,
+  canEditContentDoc,
+  canEditStructural,
+} from '@/lib/admin-roles';
+import { ADMIN_BASE_PATH, adminPath } from '@/lib/admin-routes';
 import { CONTENT_COLLECTIONS } from '@/lib/collections';
 import { resolveDocumentEmbed } from '@/lib/embed';
 import {
@@ -91,6 +100,12 @@ export function ContentListManager({
   collection: EditableCollectionId;
 }) {
   const router = useRouter();
+  const { user, adminProfile } = useAdminAuth();
+  const role = adminProfile?.role || 'contributor';
+  const allowCreate = canCreateContent(role, collection);
+  const allowDelete = canDeleteContentDoc(role, collection);
+  const allowTogglePublish = canChangePublishStatus(role);
+  const blockedStructuralPages = collection === 'pages' && !canEditStructural(role);
   const def = CONTENT_COLLECTIONS[collection];
 
   const [docs, setDocs] = useState<BaseContentDoc[]>([]);
@@ -230,6 +245,7 @@ export function ContentListManager({
       const createdId = await createNewContentDoc(collection, {
         titleVi: title,
         slug,
+        createdBy: user?.uid,
       });
       setCreateOpen(false);
       router.push(
@@ -293,6 +309,29 @@ export function ContentListManager({
     [],
   );
 
+  if (blockedStructuralPages) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-[#e3d5ea] bg-white p-8 text-center shadow-2xs">
+        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <ShieldAlert className="h-6 w-6" />
+        </div>
+        <h2 className="mt-4 font-heading text-xl font-bold text-vioba-ink">
+          Admin access required
+        </h2>
+        <p className="mt-2 text-sm text-vioba-muted">
+          Only <strong>Owners</strong> and <strong>Admins</strong> can edit structural site pages
+          and homepage hero slides.
+        </p>
+        <Link
+          href={ADMIN_BASE_PATH}
+          className="mt-5 inline-flex items-center rounded-xl bg-vioba-purple px-4 py-2 text-xs font-bold text-white hover:bg-vioba-purple-dark"
+        >
+          Back to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Header row */}
@@ -306,15 +345,24 @@ export function ContentListManager({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl bg-vioba-purple px-4 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-purple-dark"
-        >
-          <Plus className="h-4 w-4" />
-          New {def.singularEn}
-        </button>
+        {allowCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-vioba-purple px-4 py-2.5 text-sm font-bold text-white transition hover:bg-vioba-purple-dark"
+          >
+            <Plus className="h-4 w-4" />
+            New {def.singularEn}
+          </button>
+        ) : null}
       </div>
+
+      {role === 'contributor' ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          Contributor mode: You can create and edit your own drafts. An Editor, Admin, or Owner
+          will review, publish, and trigger the live site build.
+        </div>
+      ) : null}
 
       {error ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -561,18 +609,26 @@ export function ContentListManager({
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3">
-                        <button
-                          type="button"
-                          disabled={togglingId === item.id}
-                          onClick={() => void handleQuickToggleStatus(item)}
-                          title="Click to toggle between draft and published"
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold capitalize transition disabled:opacity-60 ${getStatusPillClass(item.status)}`}
-                        >
-                          {togglingId === item.id ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : null}
-                          {item.status}
-                        </button>
+                        {allowTogglePublish ? (
+                          <button
+                            type="button"
+                            disabled={togglingId === item.id}
+                            onClick={() => void handleQuickToggleStatus(item)}
+                            title="Click to toggle between draft and published"
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold capitalize transition disabled:opacity-60 ${getStatusPillClass(item.status)}`}
+                          >
+                            {togglingId === item.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : null}
+                            {item.status}
+                          </button>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${getStatusPillClass(item.status)}`}
+                          >
+                            {item.status}
+                          </span>
+                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3">
@@ -593,29 +649,45 @@ export function ContentListManager({
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Link
-                            href={`${adminPath('editor')}?collection=${encodeURIComponent(collection)}&id=${encodeURIComponent(item.id)}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#d8c8e2] bg-white px-2.5 py-1.5 text-xs font-bold text-vioba-purple transition hover:bg-vioba-purple hover:text-white"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Link>
+                        {(() => {
+                          const canEditRow = canEditContentDoc(
+                            role,
+                            user?.uid,
+                            collection,
+                            item,
+                          );
+                          return (
+                            <div className="inline-flex items-center gap-1.5">
+                              <Link
+                                href={`${adminPath('editor')}?collection=${encodeURIComponent(collection)}&id=${encodeURIComponent(item.id)}`}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                                  canEditRow
+                                    ? 'border-[#d8c8e2] bg-white text-vioba-purple hover:bg-vioba-purple hover:text-white'
+                                    : 'border-[#e8dced] bg-[#faf8fc] text-vioba-muted hover:text-vioba-ink'
+                                }`}
+                              >
+                                {canEditRow ? <Pencil className="h-3.5 w-3.5" /> : null}
+                                {canEditRow ? 'Edit' : 'View'}
+                              </Link>
 
-                          <button
-                            type="button"
-                            disabled={isCorePage}
-                            onClick={() => setDeleteTarget(item)}
-                            title={
-                              isCorePage
-                                ? 'Core site pages cannot be deleted from this list'
-                                : `Delete ${item.slug}`
-                            }
-                            className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                              {allowDelete ? (
+                                <button
+                                  type="button"
+                                  disabled={isCorePage}
+                                  onClick={() => setDeleteTarget(item)}
+                                  title={
+                                    isCorePage
+                                      ? 'Core site pages cannot be deleted from this list'
+                                      : `Delete ${item.slug}`
+                                  }
+                                  className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              ) : null}
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );

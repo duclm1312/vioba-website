@@ -32,9 +32,9 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# Host-aware noindex ONLY on mirror.vioba.org (automatically indexes if vioba.org fails over via DNS)
+# Host-aware noindex ONLY on vn.vioba.org (and legacy mirror.vioba.org) - automatically indexes if vioba.org fails over via DNS
 <IfModule mod_headers.c>
-  SetEnvIfNoCase Host ^mirror\\.vioba\\.org$ IS_MIRROR=1
+  SetEnvIfNoCase Host ^(vn|mirror)\\.vioba\\.org$ IS_MIRROR=1
   Header set X-Robots-Tag "noindex, nofollow" env=IS_MIRROR
   Header set X-Robots-Tag "noindex, nofollow" "expr=%{REQUEST_URI} =~ m#^/quantri-login(?:/|$)#"
 </IfModule>
@@ -90,7 +90,7 @@ function main(): void {
     'utf8'
   );
 
-  // 2. Write out/.htaccess for NhanHoa mirror.vioba.org
+  // 2. Write out/.htaccess for NhanHoa vn.vioba.org
   if (fs.existsSync(OUT_DIR)) {
     fs.writeFileSync(path.join(OUT_DIR, '.htaccess'), buildHtaccess(redirects), 'utf8');
     console.log(

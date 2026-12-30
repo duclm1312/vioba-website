@@ -92,3 +92,13 @@
 - **Phase 4.4 completed**: Built `media-upload.ts` (client-side WebP max 1920px @ 82%, optional <= 10 MB PDFs), `FocalPointPicker`, `MediaPickerModal`, and full Media Library page; wired picker into Partners and Site Settings.
 - **Phase 4.3 completed**: Installed BlockNote `0.59.0` with Mantine `8.3.18` (avoiding Mantine v9 `useEffectEvent` incompatibility with Next 15's bundled React), removed bundled `inter.css` and overrode editor fonts with Vietnamese-subset `Nunito Sans` + `Roboto Slab`. Built `BlockNoteEditorInner` (custom `/document` embed block + Media Library insert + WebP paste/drag upload), `HeroSlideManager` (with populated default URLs and one-click Fill Missing Default Images), `ContentEditorView` (split VI/EN, auto-save, live preview, focal point override, Resource taxonomy + Box.com preview), and wired CMS-managed `sections.heroSlides` into `HomeView.tsx`.
 - **Verified**: `npm run typecheck` passed with 0 errors. Did not run `npm run build` after Phase 4.3 to preserve the running `npm run dev` session.
+
+## Phase 5 Planning Update (2026-12-30)
+- **4-Role RBAC Confirmed**:
+  - `editor` can delete content/media and trigger **Publish to Live Site** (`triggerPublish`), alongside `owner` and `admin`.
+  - Added **`contributor`** role: can only create and edit their own drafts (`createdBy == uid`, `status == 'draft'`) and upload media for their drafts; cannot publish, trigger live deploys, edit/delete others' documents, or delete media.
+  - Recorded in `docs/implementation-plan.md` (RBAC table + Phase 5 Steps 5.1, 5.2, and 5.7) to implement alongside Phase 5.
+- **Standby Mirror Subdomain Switched to `vn.vioba.org`**:
+  - Replacing `mirror.vioba.org` with **`vn.vioba.org`** for the NhanHoa warm-standby mirror.
+  - Updated `scripts/build-redirects.ts` so `out/.htaccess` sends `X-Robots-Tag: noindex, nofollow` on both `vn.vioba.org` and legacy `mirror.vioba.org` (auto-indexing on `vioba.org` DNS failover).
+  - Reminder for Phase 5: add/switch the `vn.vioba.org` subdomain in NhanHoa cPanel pointing to `/home/nhviolhb/vioba_standby/www/` and add the `vn` `A` record (`103.28.36.200`) on `zonedns.vn`, then remove the old `mirror` subdomain/record.

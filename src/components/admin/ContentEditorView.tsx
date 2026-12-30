@@ -30,6 +30,10 @@ import {
   saveDoc,
   type EditableCollectionId,
 } from '@/lib/admin-firestore';
+import {
+  canChangePublishStatus,
+  canEditContentDoc,
+} from '@/lib/admin-roles';
 import { adminPath } from '@/lib/admin-routes';
 import { CONTENT_COLLECTIONS } from '@/lib/collections';
 import { resolveDocumentEmbed } from '@/lib/embed';
@@ -98,6 +102,8 @@ export function ContentEditorView({
   initialDoc: BaseContentDoc;
 }) {
   const { user, adminProfile } = useAdminAuth();
+  const role = adminProfile?.role || 'contributor';
+  const canPublish = canChangePublishStatus(role);
   const def = CONTENT_COLLECTIONS[collection];
   const uploadedBy = adminProfile?.email || user?.email || 'admin';
 
@@ -174,8 +180,11 @@ export function ContentEditorView({
     };
   }, [collection]);
 
+  const isReadOnly = !canEditContentDoc(role, user?.uid, collection, docData);
+
   const performSave = useCallback(
     async (dataToSave?: BaseContentDoc) => {
+      if (isReadOnly) return;
       const target = dataToSave || latestDocRef.current;
       if (target.enSlug && target.enSlug.trim() && !isValidSlug(target.enSlug.trim())) {
         setSaveState('error');
@@ -188,6 +197,8 @@ export function ContentEditorView({
       const updatedAt = new Date().toISOString();
       const payload: BaseContentDoc = {
         ...target,
+        status: canPublish ? target.status : 'draft',
+        createdBy: target.createdBy || (role === 'contributor' ? user?.uid : undefined),
         enSlug: target.enSlug?.trim() || undefined,
         updatedAt,
       };
@@ -207,7 +218,7 @@ export function ContentEditorView({
         );
       }
     },
-    [collection],
+    [collection, isReadOnly, canPublish, role, user?.uid],
   );
 
   // Debounced auto-save (1500ms)
@@ -216,6 +227,7 @@ export function ContentEditorView({
       isFirstRenderRef.current = false;
       return;
     }
+    if (isReadOnly) return;
 
     setSaveState('dirty');
     if (autoSaveTimerRef.current !== null) {
@@ -231,13 +243,14 @@ export function ContentEditorView({
         window.clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [docData, performSave]);
+  }, [docData, performSave, isReadOnly]);
 
   // Ctrl+S / Cmd+S immediate save
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
+        if (isReadOnly) return;
         if (autoSaveTimerRef.current !== null) {
           window.clearTimeout(autoSaveTimerRef.current);
         }
@@ -246,7 +259,7 @@ export function ContentEditorView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [performSave]);
+  }, [performSave, isReadOnly]);
 
   const updateDoc = (patch: Partial<BaseContentDoc>) => {
     setDocData((prev) => ({ ...prev, ...patch }));
@@ -376,8 +389,14 @@ export function ContentEditorView({
 
           <select
             value={docData.status}
+            disabled={isReadOnly || !canPublish}
+            title={
+              !canPublish
+                ? 'Only Editors, Admins, and Owners can publish'
+                : undefined
+            }
             onChange={(e) => updateDoc({ status: e.target.value as PublishStatus })}
-            className="rounded-xl border border-[#d8c8e2] bg-white px-3 py-1.5 text-xs font-bold capitalize outline-none focus:border-vioba-purple"
+            className="rounded-xl border border-[#d8c8e2] bg-white px-3 py-1.5 text-xs font-bold capitalize outline-none focus:border-vioba-purple disabled:cursor-not-allowed disabled:opacity-60"
           >
             <option value="draft">Draft</option>
             <option value="published">Published</option>
@@ -386,20 +405,33 @@ export function ContentEditorView({
 
           <button
             type="button"
-            disabled={saveState === 'saving'}
+            disabled={isReadOnly || saveState === 'saving'}
             onClick={() => {
               if (autoSaveTimerRef.current !== null) {
                 window.clearTimeout(autoSaveTimerRef.current);
               }
               void performSave(latestDocRef.current);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-vioba-purple px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-vioba-purple-dark disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-vioba-purple px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-vioba-purple-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
             Save now
           </button>
         </div>
       </div>
+
+      {isReadOnly ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          {collection === 'pages'
+            ? 'Read-only view: Only Owners and Admins can edit structural site pages.'
+            : 'Read-only view: Contributors can only edit their own draft items. Changes made here will not be saved.'}
+        </div>
+      ) : !canPublish ? (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-semibold text-sky-900">
+          Draft mode: Your changes auto-save as a draft. An Editor, Admin, or Owner can review and
+          publish this item to the live site.
+        </div>
+      ) : null}
 
       {saveError ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
