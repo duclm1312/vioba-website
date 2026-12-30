@@ -142,3 +142,11 @@
   - Enabled cPanel **Directory Privacy** (HTTP Basic Auth) on `public_html` and confirmed green AutoSSL on `legacy.vioba.org`.
   - Verified `https://legacy.vioba.org` → `401 Unauthorized` (`WWW-Authenticate: Basic realm="VIOBA Legacy WordPress Archive"`) + `X-Robots-Tag: noindex, nofollow`.
 - **Remaining Optional Post-Launch Steps**: Step 5.6 (Cloudflare Free DNS) and Step 5.8 (Microsoft 365 DKIM).
+
+## Step 5.6 Cloudflare Free DNS Complete (2026-12-30 Late Evening)
+- **Step 5.6 ✅**:
+  - Copied all 12 DNS records into Cloudflare Free (removed unused legacy `ftp` and `mail` CNAMEs; added `vn` and `legacy` `A` records → `103.28.36.200`), set **all** records to `DNS only` (Grey Cloud), and set Cloudflare SSL/TLS encryption mode to **`Full (strict)`**.
+  - Updated NhanHoa Name Servers to `martin.ns.cloudflare.com` and `maxine.ns.cloudflare.com` (NS3 & NS4 cleared blank; DNSSEC OFF).
+  - Verified live propagation at both PIR RDAP and `8.8.8.8` (`martin.ns.cloudflare.com`, `maxine.ns.cloudflare.com`), matching answers across all web/email records, and all 4 live HTTPS checks passing (`vioba.org` `200`, `www.vioba.org` `301`, `vn.vioba.org` `200` + `noindex`, `legacy.vioba.org` `401` + `noindex`).
+- **Step 5.8 (Optional / Deferred)**:
+  - Microsoft 365 is resold through NhanHoa (no direct tenant admin access). Whenever desired, submit a support ticket to NhanHoa requesting the `selector1._domainkey` / `selector2._domainkey` CNAME targets, add them as `DNS only` in Cloudflare, and ask NhanHoa to toggle DKIM signing ON.
