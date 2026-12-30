@@ -102,3 +102,6 @@
   - Replacing `mirror.vioba.org` with **`vn.vioba.org`** for the NhanHoa warm-standby mirror.
   - Updated `scripts/build-redirects.ts` so `out/.htaccess` sends `X-Robots-Tag: noindex, nofollow` on both `vn.vioba.org` and legacy `mirror.vioba.org` (auto-indexing on `vioba.org` DNS failover).
   - Reminder for Phase 5: add/switch the `vn.vioba.org` subdomain in NhanHoa cPanel pointing to `/home/nhviolhb/vioba_standby/www/` and add the `vn` `A` record (`103.28.36.200`) on `zonedns.vn`, then remove the old `mirror` subdomain/record.
+- **Deploy Speed Optimization (Option 1)**:
+  - First end-to-end deploy succeeded in `9m38s` (most of the time spent uploading ~592 files / 31 MB from GitHub US runner to NhanHoa VN over FTPS).
+  - Decoupled into two workflows to save GitHub Actions minutes: `deploy.yml` (~1.5 min: Firebase Hosting + `.next/cache` + `--backups-only` ~155 KB Firestore snapshot to `/backups/`) and `sync-mirror.yml` (weekly Monday 03:00 AM GMT+7 + manual run: deterministic `generateBuildId` + SHA-256 manifest diff FTPS sync via `scripts/sync-nhanhoa.ts` to `vn.vioba.org`).

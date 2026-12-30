@@ -10,7 +10,7 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
 
     env:
       NEXT_PUBLIC_SITE_URL: https://vioba.org
@@ -35,6 +35,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            nextjs-${{ runner.os }}-
+
       - name: Mark deploy status as building
         run: npx tsx scripts/update-deploy-status.ts building
 
@@ -52,67 +61,13 @@ jobs:
           channelId: live
           projectId: vioba-org
 
-      - name: Sync static site & rolling 20 backups to NhanHoa (vn.vioba.org) via FTPS
+      - name: Upload rolling Firestore backup to NhanHoa (/backups) via FTPS
+        timeout-minutes: 2
         env:
-          FTP_SERVER: ${{ secrets.NHANHOA_FTP_SERVER }}
-          FTP_USER: ${{ secrets.NHANHOA_FTP_USERNAME }}
-          FTP_PASS: ${{ secrets.NHANHOA_FTP_PASSWORD }}
-        run: |
-          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASS" ]; then
-            echo "NHANHOA_FTP_* secrets not fully configured; skipping NhanHoa FTPS sync."
-            exit 0
-          fi
-
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp
-
-          # Mirror ./out -> ./www and upload new Firestore snapshot -> ./backups
-          lftp <<EOF
-          set ftp:ssl-force true
-          set ftp:ssl-protect-data true
-          set ftp:passive-mode true
-          set ssl:verify-certificate no
-          set net:timeout 30
-          set net:max-retries 3
-          open -u "$FTP_USER","$FTP_PASS" "$FTP_SERVER"
-          mirror --reverse --delete --parallel=4 --verbose ./out ./www
-          mput -O ./backups out-backups/firestore-snapshot-*.json.gz
-          bye
-          EOF
-
-          # Keep only the latest 20 Firestore snapshots in ./backups
-          REMOTE_FILES=$(lftp -c "
-            set ftp:ssl-force true;
-            set ftp:ssl-protect-data true;
-            set ftp:passive-mode true;
-            set ssl:verify-certificate no;
-            set net:timeout 30;
-            set net:max-retries 3;
-            open -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_SERVER\";
-            cls -1 ./backups;
-            bye
-          " | grep -E '^(.*/)?firestore-snapshot-[0-9]{8}-[0-9]{6}\.json\.gz$' | xargs -r -n1 basename | sort -r)
-
-          OLD_FILES=$(echo "$REMOTE_FILES" | tail -n +21)
-          if [ -n "$OLD_FILES" ]; then
-            echo "Pruning old backups:"
-            echo "$OLD_FILES"
-            CMDS=""
-            while IFS= read -r fname; do
-              [ -n "$fname" ] && CMDS="${CMDS}rm -f \"./backups/${fname}\"; "
-            done <<< "$OLD_FILES"
-            lftp -c "
-              set ftp:ssl-force true;
-              set ftp:ssl-protect-data true;
-              set ftp:passive-mode true;
-              set ssl:verify-certificate no;
-              set net:timeout 30;
-              set net:max-retries 3;
-              open -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_SERVER\";
-              ${CMDS}
-              bye
-            "
-          fi
+          NHANHOA_FTP_SERVER: ${{ secrets.NHANHOA_FTP_SERVER }}
+          NHANHOA_FTP_USERNAME: ${{ secrets.NHANHOA_FTP_USERNAME }}
+          NHANHOA_FTP_PASSWORD: ${{ secrets.NHANHOA_FTP_PASSWORD }}
+        run: npx tsx scripts/sync-nhanhoa.ts --backups-only
 
       - name: Mark deploy status as succeeded
         if: success()
